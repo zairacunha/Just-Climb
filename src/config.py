@@ -19,6 +19,20 @@ COLOR_PLATAFORMA = (100, 190, 145)
 COLOR_JUGADOR = (245, 190, 90)
 COLOR_FRASCO = (90, 205, 230)
 
+# Colores y velocidades del fondo con efecto parallax.
+COLOR_CIELO_SUPERIOR = (18, 24, 48)
+COLOR_CIELO_INFERIOR = (75, 55, 105)
+
+COLOR_NUBE_LEJANA = (65, 65, 105)
+COLOR_NUBE_CERCANA = (105, 85, 135)
+
+VELOCIDAD_NUBES_LEJANAS = 0.20
+VELOCIDAD_NUBES_CERCANAS = 0.45
+
+# Velocidades horizontales de las nubes en píxeles por segundo.
+VELOCIDAD_HORIZONTAL_LEJANA = 8
+VELOCIDAD_HORIZONTAL_CERCANA = 18
+
 # Física y movimiento. Estos números se ajustan probando el juego.
 GRAVEDAD = 0.55
 FUERZA_SALTO = -13.5

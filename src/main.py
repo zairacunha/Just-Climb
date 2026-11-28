@@ -34,6 +34,7 @@ from pantallas import (
     dibujar_ayuda,
     dibujar_partida,
     dibujar_fin,
+    crear_fondos_parallax,
 )
 
 
@@ -46,6 +47,7 @@ def main():
     # el juego sigue dibujando en 800x600 y el mouse se convierte solo.
     # RESIZABLE permite agrandar o maximizar la ventana.
     pantalla = pygame.display.set_mode((ANCHO, ALTO), pygame.SCALED | pygame.RESIZABLE)
+    fondos = crear_fondos_parallax()
     pygame.display.set_caption("JUST CLIMB — prototipo")
     reloj = pygame.time.Clock()
     textura_hud = cargar_panel_hud()
@@ -156,15 +158,15 @@ def main():
 
         # Dibujar la pantalla actual.
         if pantalla_actual == "menu":
-            dibujar_menu(pantalla, fuentes, seleccion_menu)
+            dibujar_menu(pantalla, fuentes, seleccion_menu, fondos)
         elif pantalla_actual == "ayuda":
-            dibujar_ayuda(pantalla, fuentes)
+            dibujar_ayuda(pantalla, fuentes, fondos)
         elif pantalla_actual == "juego":
-            dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites)
+            dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
         elif pantalla_actual == "ingreso_nombre":
-            dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, True)
+            dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, True, fondos)
         elif pantalla_actual == "resultado":
-            dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, False)
+            dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, False, fondos)
 
         pygame.display.flip()
 
