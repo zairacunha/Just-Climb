@@ -1,6 +1,8 @@
 
 import pygame
 
+import random
+
 from config import (
     ANCHO,
     ALTO,
@@ -14,6 +16,14 @@ from config import (
     COLOR_PLATAFORMA,
     COLOR_JUGADOR,
     COLOR_FRASCO,
+    COLOR_CIELO_SUPERIOR,
+    COLOR_CIELO_INFERIOR,
+    COLOR_NUBE_LEJANA,
+    COLOR_NUBE_CERCANA,
+    VELOCIDAD_NUBES_LEJANAS,
+    VELOCIDAD_NUBES_CERCANAS,
+    VELOCIDAD_HORIZONTAL_LEJANA,
+    VELOCIDAD_HORIZONTAL_CERCANA,
 )
 
 
@@ -144,19 +154,150 @@ def dibujar_panel_hud(pantalla, rectangulo, textura):
         recorte.set_alpha(210)
         pantalla.blit(recorte, (destino[0], destino[1]))
 
+def crear_cielo():
+    """Crea una superficie con un degradado vertical para el fondo."""
+    cielo = pygame.Surface((ANCHO, ALTO))
 
-def dibujar_fondo(pantalla):
-    """Pinta el fondo y unas líneas tenues para dar sensación de edificio."""
-    pantalla.fill(COLOR_FONDO)
-    for x in range(40, ANCHO, 120):
-        pygame.draw.line(pantalla, (27, 30, 43), (x, 0), (x, ALTO), 1)
-    for y in range(35, ALTO, 100):
-        pygame.draw.line(pantalla, (25, 28, 40), (0, y), (ANCHO, y), 1)
+    for y in range(ALTO):
+        proporcion = y / ALTO
+
+        rojo = int(
+            COLOR_CIELO_SUPERIOR[0] +
+            (COLOR_CIELO_INFERIOR[0] - COLOR_CIELO_SUPERIOR[0]) * proporcion
+        )
+        verde = int(
+            COLOR_CIELO_SUPERIOR[1] +
+            (COLOR_CIELO_INFERIOR[1] - COLOR_CIELO_SUPERIOR[1]) * proporcion
+        )
+        azul = int(
+            COLOR_CIELO_SUPERIOR[2] +
+            (COLOR_CIELO_INFERIOR[2] - COLOR_CIELO_SUPERIOR[2]) * proporcion
+        )
+
+        pygame.draw.line(cielo, (rojo, verde, azul), (0, y), (ANCHO, y))
+
+    return cielo
 
 
-def dibujar_menu(pantalla, fuentes, seleccion):
+def crear_nube(ancho, alto, color):
+    """Genera una nube con varias elipses superpuestas."""
+    nube = pygame.Surface((ancho, alto), pygame.SRCALPHA)
+
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.15, alto * 0.35, ancho * 0.45, alto * 0.55)
+    )
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.35, alto * 0.10, ancho * 0.40, alto * 0.75)
+    )
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.55, alto * 0.35, ancho * 0.35, alto * 0.55)
+    )
+
+    return nube
+
+
+def crear_capa_nubes(cantidad, color, ancho_min, ancho_max, alto_min, alto_max):
+    """Crea una lista de nubes con posiciones y tamaños aleatorios."""
+
+    nubes = []
+
+    for _ in range(cantidad):
+        ancho = random.randint(ancho_min, ancho_max)
+        alto = random.randint(alto_min, alto_max)
+
+        nube = crear_nube(ancho, alto, color)
+
+        x = random.randint(-ancho, ANCHO)
+        y = random.randint(0, ALTO)
+
+        nubes.append((nube, x, y))
+
+    return nubes
+
+
+def crear_fondos_parallax():
+    """Prepara el cielo y las dos capas de nubes del fondo."""
+    cielo = crear_cielo()
+
+    nubes_lejanas = crear_capa_nubes(
+        8, COLOR_NUBE_LEJANA,
+        90, 150,
+        25, 45
+    )
+
+    nubes_cercanas = crear_capa_nubes(
+        6, COLOR_NUBE_CERCANA,
+        140, 230,
+        45, 75
+    )
+
+    return cielo, nubes_lejanas, nubes_cercanas
+
+
+def dibujar_capa_nubes(pantalla, nubes, camara_y, velocidad,
+                       velocidad_horizontal, tiempo_ms):
+    """Dibuja una capa de nubes con movimiento parallax vertical y horizontal."""
+    for nube, x, y in nubes:
+        ancho = nube.get_width()
+        alto = nube.get_height()
+
+        # Calculo el desplazamiento vertical según la cámara.
+        y_pantalla = int((y - camara_y * velocidad) % (ALTO + alto)) - alto
+
+        # Calculo el desplazamiento horizontal según el tiempo transcurrido.
+        desplazamiento_x = (
+            tiempo_ms / 1000 * velocidad_horizontal
+        ) % (ANCHO + ancho)
+
+        x_pantalla = int((x - desplazamiento_x) % (ANCHO + ancho)) - ancho
+
+        # Dibujo la nube y sus copias para evitar cortes en los bordes.
+        pantalla.blit(nube, (x_pantalla, y_pantalla))
+        pantalla.blit(nube, (x_pantalla + ANCHO + ancho, y_pantalla))
+        pantalla.blit(nube, (x_pantalla, y_pantalla + ALTO + alto))
+        pantalla.blit(
+            nube,
+            (x_pantalla + ANCHO + ancho, y_pantalla + ALTO + alto)
+        )
+
+
+def dibujar_fondo(pantalla, fondos, camara_y=0):
+    """Dibuja el cielo y las capas de nubes con efecto parallax."""
+    cielo, nubes_lejanas, nubes_cercanas = fondos
+
+    # Obtengo el tiempo para mantener el movimiento continuo.
+    tiempo_ms = pygame.time.get_ticks()
+
+    pantalla.blit(cielo, (0, 0))
+
+    dibujar_capa_nubes(
+        pantalla,
+        nubes_lejanas,
+        camara_y,
+        VELOCIDAD_NUBES_LEJANAS,
+        VELOCIDAD_HORIZONTAL_LEJANA,
+        tiempo_ms
+    )
+
+    dibujar_capa_nubes(
+        pantalla,
+        nubes_cercanas,
+        camara_y,
+        VELOCIDAD_NUBES_CERCANAS,
+        VELOCIDAD_HORIZONTAL_CERCANA,
+        tiempo_ms
+    )
+
+
+def dibujar_menu(pantalla, fuentes, seleccion, fondos):
     """Muestra el menú principal."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, _ = fuentes
     dibujar_texto(pantalla, fuente_titulo, "JUST CLIMB", ANCHO // 2, 115,
                   (220, 90, 105), centrado=True)
@@ -175,9 +316,9 @@ def dibujar_menu(pantalla, fuentes, seleccion):
     return botones
 
 
-def dibujar_ayuda(pantalla, fuentes):
+def dibujar_ayuda(pantalla, fuentes, fondos):
     """Muestra los controles y explica brevemente las reglas."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, fuente_pequena = fuentes
     dibujar_texto(pantalla, fuente_titulo, "AYUDA", ANCHO // 2, 55,
                   (220, 90, 105), centrado=True)
@@ -202,11 +343,12 @@ def dibujar_ayuda(pantalla, fuentes):
                       COLOR_TEXTO, centrado=True)
 
 
-def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None):
+def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None, fondos=None):
     """Dibuja el escenario, el personaje y el HUD."""
-    dibujar_fondo(pantalla)
     fuente_titulo, fuente, fuente_pequena = fuentes
     camara_y = estado["camara_y"]
+
+    dibujar_fondo(pantalla, fondos, camara_y)
 
     # Solo dibujamos objetos cercanos a la pantalla para evitar trabajo inútil.
     for plataforma in estado["plataformas"]:
@@ -321,9 +463,9 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                       (110, 230, 220), centrado=True)
 
 
-def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=False):
+def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=False, fondos=None):
     """Muestra el resultado y una lista del ranking."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, fuente_pequena = fuentes
     titulo = "¡ESCAPASTE!" if estado["victoria"] else "GAME OVER"
     color_titulo = (110, 220, 155) if estado["victoria"] else (230, 90, 105)
