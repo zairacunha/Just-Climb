@@ -36,27 +36,49 @@ def dibujar_texto(pantalla, fuente, texto, x, y, color=COLOR_TEXTO, centrado=Fal
     return superficie.get_rect(topleft=(x, y))
 
 
+
 def dibujar_sprite(pantalla, sprites, nombre, rectangulo, tinte=None):
-    """Dibuja un sprite escalado sin suavizado para conservar el pixel art."""
-    imagen = sprites.get(nombre) if sprites else None
+    """Dibuja una variante ya preparada del sprite."""
+    if not sprites:
+        return False
+
+    imagen = sprites.get(nombre)
+
     if imagen is None:
         return False
 
-    # Se escala con transform.scale, no smoothscale, para mantener bordes nítidos.
-    imagen = imagen.copy()
-    if tinte:
-        imagen.fill((*tinte, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    # Busco la variante según el tamaño o el tipo del objeto.
+    if nombre == "enemy":
+        imagen = imagen.get(rectangulo.width)
+    elif nombre == "powerup":
+        imagen = imagen.get(tinte)
 
-    # Se conserva la proporción original y se centra dentro de la caja lógica.
-    factor = min(
-        rectangulo.width / imagen.get_width(),
-        rectangulo.height / imagen.get_height(),
-    )
-    ancho = max(1, int(imagen.get_width() * factor))
-    alto = max(1, int(imagen.get_height() * factor))
-    imagen = pygame.transform.scale(imagen, (ancho, alto))
+    if imagen is None:
+        return False
+
+    # Centro la imagen preparada dentro del rectángulo del objeto.
     destino = imagen.get_rect(center=rectangulo.center)
     pantalla.blit(imagen, destino.topleft)
+    return True
+
+
+def dibujar_animacion(pantalla, sprites, nombre, rectangulo, ahora, inicio, mirando_izquierda=False):
+    """Dibuja el fotograma correspondiente de una animación."""
+    animaciones = sprites.get("animaciones", {})
+
+    sufijo = "_izquierda" if mirando_izquierda else ""
+    frames = animaciones.get(nombre + sufijo)
+
+    if not frames:
+        return False
+
+    # Cambio de fotograma cada 100 milisegundos.
+    indice = ((ahora - inicio) // 100) % len(frames)
+    imagen = frames[indice]
+
+    destino = imagen.get_rect(center=rectangulo.center)
+    pantalla.blit(imagen, destino.topleft)
+
     return True
 
 
@@ -360,13 +382,35 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                 pygame.draw.rect(pantalla, (44, 98, 78), rect, 2, border_radius=5)
 
     for frasco in estado["frascos"]:
-        y_pantalla = frasco.y - camara_y
+        rect_original = frasco["rect"]
+        y_pantalla = rect_original.y - camara_y
+
         if -40 <= y_pantalla <= ALTO + 40:
-            rect = pygame.Rect(frasco.x, int(y_pantalla), frasco.w, frasco.h)
-            # El pack no contiene un frasco inequívoco; conservamos el dibujo
-            # provisional para que el objeto siga siendo reconocible.
-            pygame.draw.rect(pantalla, COLOR_FRASCO, rect, border_radius=4)
-            pygame.draw.rect(pantalla, (200, 250, 255), (rect.x + 5, rect.y + 4, 4, 14))
+            rect = pygame.Rect(
+                rect_original.x,
+                int(y_pantalla),
+                rect_original.w,
+                rect_original.h,
+            )
+
+            # Dibujo la animación correspondiente al color del frasco.
+            nombre = "pocion_" + frasco["tipo"]
+
+            if not dibujar_animacion(
+                pantalla,
+                sprites,
+                nombre,
+                rect,
+                ahora,
+                0,
+            ):
+                # Mantengo un dibujo provisional si no se pudo cargar el sprite.
+                pygame.draw.rect(pantalla, COLOR_FRASCO, rect, border_radius=4)
+                pygame.draw.rect(
+                    pantalla,
+                    (200, 250, 255),
+                    (rect.x + 5, rect.y + 4, 4, 14),
+                )
 
     # Los monstruos que caen se dibujan como criaturas violetas con ojos rojos.
     # Su posición se guarda en coordenadas del mundo y se convierte a pantalla.
@@ -380,7 +424,14 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                 rect_original.w,
                 rect_original.h,
             )
-            if not dibujar_sprite(pantalla, sprites, "enemy", rect, (230, 155, 210)):
+            if not dibujar_animacion(
+                pantalla,
+                sprites,
+                "bat",
+                rect,
+                ahora,
+                enemigo["animacion_inicio_ms"],
+            ) and not dibujar_sprite(pantalla, sprites, "enemy", rect):
                 pygame.draw.ellipse(pantalla, (150, 75, 175), rect)
                 pygame.draw.ellipse(pantalla, (70, 35, 90), rect, 2)
                 pygame.draw.circle(pantalla, (245, 80, 100),
@@ -401,7 +452,28 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
         y_pantalla = rect_original.y - camara_y
         if -40 <= y_pantalla <= ALTO + 40:
             rect = pygame.Rect(rect_original.x, int(y_pantalla), rect_original.w, rect_original.h)
-            if dibujar_sprite(pantalla, sprites, "powerup", rect, colores_poder[poder["tipo"]]):
+            icono_poder = {
+                "vida": "vida",
+                "tiempo": "tiempo",
+            }.get(poder["tipo"])
+
+            if icono_poder and sprites and sprites.get(icono_poder):
+                imagen = sprites[icono_poder]
+                destino = imagen.get_rect(center=rect.center)
+                pantalla.blit(imagen, destino.topleft)
+                continue
+            animacion_poder = {
+                "escudo": "shield",
+                "teletransporte": "portal",
+            }.get(poder["tipo"])
+
+            if animacion_poder and dibujar_animacion(
+                pantalla, sprites, animacion_poder, rect, ahora, 0
+            ):
+                dibujar_texto(pantalla, fuente_pequena, letras_poder[poder["tipo"]],
+                              rect.centerx, rect.centery - fuente_pequena.get_height() // 2,
+                              COLOR_TEXTO, centrado=True)
+            elif dibujar_sprite(pantalla, sprites, "powerup", rect, poder["tipo"]):
                 dibujar_texto(pantalla, fuente_pequena, letras_poder[poder["tipo"]],
                               rect.centerx, rect.centery - fuente_pequena.get_height() // 2,
                               COLOR_TEXTO, centrado=True)
@@ -417,14 +489,32 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
 
     # Alternar el parpadeo al recibir daño; así se nota la invulnerabilidad.
     mostrar_jugador = not (protegido and (ahora // 100) % 2 == 0)
+
     if mostrar_jugador:
-        if not dibujar_sprite(pantalla, sprites, "player", jugador_pantalla, (255, 235, 190)):
+        # Dibujo la animación correspondiente al estado actual del personaje.
+        nombre_animacion = estado["animacion"]
+
+        if not dibujar_animacion(
+            pantalla,
+            sprites,
+            nombre_animacion,
+            jugador_pantalla,
+            ahora,
+            estado["animacion_inicio_ms"],
+            estado["mirando_izquierda"],
+        ) and not dibujar_sprite(
+            pantalla,
+            sprites,
+            "player_izquierda" if estado["mirando_izquierda"] else "player",
+            jugador_pantalla,
+        ):
             pygame.draw.rect(pantalla, COLOR_JUGADOR, jugador_pantalla, border_radius=8)
             pygame.draw.rect(pantalla, (75, 52, 40), jugador_pantalla, 2, border_radius=8)
             pygame.draw.circle(pantalla, (35, 35, 45),
                                (jugador_pantalla.centerx - 7, jugador_pantalla.y + 14), 3)
             pygame.draw.circle(pantalla, (35, 35, 45),
                                (jugador_pantalla.centerx + 7, jugador_pantalla.y + 14), 3)
+
 
     # El indicador nunca muestra un piso superior al máximo del juego.
     piso = min(MAX_PISOS, int(estado["altura_maxima"] / ALTURA_POR_PISO))

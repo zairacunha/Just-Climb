@@ -87,6 +87,12 @@ RUTA_BASE_DATOS = CARPETA_DATOS / "database" / "ranking.db"
 RUTA_SONIDOS = CARPETA_PROYECTO / "assets" / "sounds"
 RUTA_PANEL_HUD = CARPETA_PROYECTO / "assets" / "images" / "ui" / "hud_panel.png"
 RUTA_SPRITES = CARPETA_PROYECTO / "assets" / "images" / "kenney_1bit_sprites"
+RUTA_SPRITES_CYBORG = CARPETA_PROYECTO / "assets" / "images" / "foozle_cyborg"
+RUTA_SPRITES_SPRITEPILOT = CARPETA_PROYECTO / "assets" / "images" / "spritepilot_creatures"
+RUTA_SPRITES_MAGIC = CARPETA_PROYECTO / "assets" / "images" / "spritepilot_magic"
+RUTA_SPRITES_LIFE = CARPETA_PROYECTO / "assets" / "images" / "life_milestone"
+RUTA_SPRITES_POTIONS = CARPETA_PROYECTO / "assets" / "images" / "potions"
+RUTA_SPRITES_WINGBOOTS = CARPETA_PROYECTO / "assets" / "images" / "wingboots"
 RUTA_FUENTE = CARPETA_PROYECTO / "assets" / "fonts" / "Kenney Pixel.ttf"
 
 NOMBRES_AUDIO = {
