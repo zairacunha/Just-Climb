@@ -85,19 +85,24 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if ahora < estado["salto_alto_hasta"]:
         velocidad_salto *= 1.35
 
-    # Movimiento lateral. La envoltura hace que el jugador reaparezca por el
-    # otro lado al salir del borde, como en el ejemplo de la profesora.
+    # Movimiento lateral.
+    moviendo = teclas[pygame.K_LEFT] or teclas[pygame.K_a] or teclas[pygame.K_RIGHT] or teclas[pygame.K_d]
+
     if teclas[pygame.K_LEFT] or teclas[pygame.K_a]:
         jugador.x -= VELOCIDAD_HORIZONTAL
+        estado["mirando_izquierda"] = True
+
     if teclas[pygame.K_RIGHT] or teclas[pygame.K_d]:
         jugador.x += VELOCIDAD_HORIZONTAL
+        estado["mirando_izquierda"] = False
+
+    # Hago que el jugador reaparezca por el lado contrario al salir de la pantalla.
     if jugador.right < 0:
         jugador.left = ANCHO
     elif jugador.left > ANCHO:
         jugador.right = 0
 
-    # El salto solo se permite desde una plataforma y se inicia al presionar
-    # la tecla, no por mantenerla apretada.
+    # El salto solo se permite desde una plataforma y se inicia al presionar la tecla, no por mantenerla apretada.
     if teclas_presionadas and estado["en_plataforma"]:
         estado["velocidad_y"] = velocidad_salto
         estado["en_plataforma"] = False
@@ -128,17 +133,14 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if posicion_pantalla_y < ALTO * 0.40:
         estado["camara_y"] = jugador.y - ALTO * 0.40
 
-    # Guardamos la mejor altura alcanzada sin superar la meta del piso 100.
-    # El piso 0 es el inicio; el piso 100 corresponde a ALTURA_META.
+    # Guardamos la mejor altura alcanzada sin superar la meta del piso 100. El piso 0 es el inicio; el piso 100 corresponde a ALTURA_META.
     altura_desde_inicio = min(ALTURA_META, max(0, int(520 - jugador.y)))
     if altura_desde_inicio > estado["altura_maxima"]:
         estado["altura_maxima"] = altura_desde_inicio
 
-    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen.
-    # El poder de detener el tiempo pausa su aparición y su movimiento.
+    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen. El poder de detener el tiempo pausa su aparición y su movimiento.
     if ahora >= estado["tiempo_detenido_hasta"]:
-        # El intervalo, la posición horizontal y la velocidad se sortean para
-        # que las apariciones no ocurran siempre de la misma manera.
+        # El intervalo, la posición horizontal y la velocidad se sortean para que las apariciones no ocurran siempre de la misma manera.
         if ahora >= estado["proximo_enemigo_ms"]:
             tamano = random.randint(30, 38)
             enemigo = {
@@ -152,6 +154,7 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
                     VELOCIDAD_ENEMIGO_MIN,
                     VELOCIDAD_ENEMIGO_MAX,
                 ),
+                "animacion_inicio_ms": ahora,
             }
             estado["enemigos_caida"].append(enemigo)
             estado["proximo_enemigo_ms"] = ahora + random.randint(
@@ -159,18 +162,25 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
                 INTERVALO_ENEMIGO_MAX,
             )
 
-        # Los enemigos caen atravesando la escena y se eliminan al salir por
-        # debajo de la pantalla para que la lista no crezca indefinidamente.
+        # Los enemigos caen atravesando la escena y se eliminan al salir por debajo de la pantalla para que la lista no crezca indefinidamente.
         for enemigo in estado["enemigos_caida"][:]:
             enemigo["rect"].y += enemigo["velocidad"]
             if enemigo["rect"].top - estado["camara_y"] > ALTO + 45:
                 estado["enemigos_caida"].remove(enemigo)
 
-    # Frascos y power-ups se retiran al tocarlos para evitar sumarlos repetidamente.
+    # Retiro cada frasco al tocarlo y sumo los puntos según su tipo.
+    puntos_frascos = {
+        "verde": 5,
+        "azul": 10,
+        "dorado": 25,
+    }
+
     for frasco in estado["frascos"][:]:
-        if jugador.colliderect(frasco):
+        rect = frasco["rect"]
+
+        if jugador.colliderect(rect):
             estado["frascos"].remove(frasco)
-            estado["puntaje"] += 10
+            estado["puntaje"] += puntos_frascos[frasco["tipo"]]
             reproducir_efecto(sonidos, "punto")
 
     for poder in estado["poderes"][:]:
@@ -178,8 +188,7 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             recoger_poder(estado, poder, ahora)
             estado["poderes"].remove(poder)
 
-    # Los monstruos que caen descuentan una vida con breve invulnerabilidad
-    # para evitar perder varias vidas en un mismo choque.
+    # Los monstruos que caen descuentan una vida con breve invulnerabilidad para evitar perder varias vidas en un mismo choque.
     for enemigo in estado["enemigos_caida"][:]:
         if jugador.colliderect(enemigo["rect"]):
             aplicar_danio(
@@ -200,6 +209,19 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if jugador.top - estado["camara_y"] > ALTO:
         estado["victoria"] = False
         estado["motivo_fin"] = "Caíste fuera del edificio."
+
+    # Elijo la animación según el movimiento y el estado del jugador.
+    if not estado["en_plataforma"]:
+        nueva_animacion = "jump"
+    elif moviendo:
+        nueva_animacion = "run"
+    else:
+        nueva_animacion = "idle"
+
+    # Reinicio el tiempo solamente cuando cambia la animación.
+    if nueva_animacion != estado["animacion"]:
+        estado["animacion"] = nueva_animacion
+        estado["animacion_inicio_ms"] = ahora
 
 
 def activar_poderes(estado, evento, ahora):

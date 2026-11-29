@@ -42,9 +42,7 @@ def crear_escenario():
         )
         y -= separacion
 
-        # En vez de elegir cualquier punto de la pantalla, limitamos el cambio
-        # horizontal tomando como referencia la plataforma anterior. Así se
-        # evita que aparezca una plataforma demasiado lejos para alcanzarla.
+        # En vez de elegir cualquier punto de la pantalla, limitamos el cambio horizontal tomando como referencia la plataforma anterior. Así se evita que aparezca una plataforma demasiado lejos para alcanzarla.
         centro_anterior = plataforma_anterior.centerx
         desplazamiento = random.randint(
             -DESPLAZAMIENTO_PLATAFORMA_MAX,
@@ -62,7 +60,21 @@ def crear_escenario():
 
         # Algunas plataformas pueden tener un frasco o un power-up.
         if random.random() < 0.27:
-            frasco = pygame.Rect(x + random.randint(8, 70), y - 34, 18, 24)
+            tipo = random.choices(
+                ["verde", "azul", "dorado"],
+                weights=[70, 25, 5],
+                k=1,
+            )[0]
+
+            frasco = {
+                "rect": pygame.Rect(
+                    x + random.randint(8, 70),
+                    y - 34,
+                    18,
+                    30,
+                ),
+                "tipo": tipo,
+            }
             frascos.append(frasco)
 
         # A Second Chance aparece como máximo una vez por partida.
@@ -89,6 +101,9 @@ def nuevo_estado_partida():
 
     return {
         "jugador": jugador,
+        "mirando_izquierda": False,
+        "animacion": "idle",
+        "animacion_inicio_ms": pygame.time.get_ticks(),
         "velocidad_y": 0.0,
         "en_plataforma": False,
         "plataformas": plataformas,
