@@ -317,6 +317,7 @@ def dibujar_fondo(pantalla, fondos, camara_y=0):
     )
 
 
+
 def dibujar_menu(pantalla, fuentes, seleccion, fondos):
     """Muestra el menú principal."""
     dibujar_fondo(pantalla, fondos)
@@ -326,16 +327,22 @@ def dibujar_menu(pantalla, fuentes, seleccion, fondos):
     dibujar_texto(pantalla, fuente, "Escapa del edificio abandonado",
                   ANCHO // 2, 185, COLOR_SECUNDARIO, centrado=True)
 
-    opciones = ["ESCAPE - Jugar", "HELP - Ayuda", "GIVE UP - Salir"]
+    opciones = [
+        "ESCAPE - Jugar",
+        "SCORE - Ranking",
+        "HELP - Ayuda",
+        "GIVE UP - Salir",
+    ]
     botones = []
     for indice, opcion in enumerate(opciones):
-        rectangulo = pygame.Rect(ANCHO // 2 - 150, 275 + indice * 68, 300, 50)
+        rectangulo = pygame.Rect(ANCHO // 2 - 150, 235 + indice * 68, 300, 50)
         dibujar_boton(pantalla, fuente, rectangulo, opcion, indice == seleccion)
         botones.append(rectangulo)
 
     dibujar_texto(pantalla, fuente, "Flechas para elegir · Enter para confirmar",
-                  ANCHO // 2, 510, COLOR_SECUNDARIO, centrado=True)
+                  ANCHO // 2, 535, COLOR_SECUNDARIO, centrado=True)
     return botones
+
 
 
 def dibujar_ayuda(pantalla, fuentes, fondos):
@@ -583,6 +590,37 @@ def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=Fa
         dibujar_texto(pantalla, fuente_pequena, linea, ANCHO // 2, 246 + indice * 29,
                       COLOR_TEXTO, centrado=True)
 
-    dibujar_texto(pantalla, fuente_pequena,
-                  "R: volver a jugar    M: menú    ESC: salir",
+    opciones = "R: volver a jugar    M: menú" if estado["victoria"] else "R: continuar    M: menú"
+    dibujar_texto(pantalla, fuente_pequena, opciones,
                   ANCHO // 2, 430, COLOR_SECUNDARIO, centrado=True)
+
+
+def dibujar_ranking(pantalla, fuentes, ranking, fondos=None):
+    """Muestra los cinco mejores resultados guardados."""
+    dibujar_fondo(pantalla, fondos)
+    fuente_titulo, fuente, fuente_pequena = fuentes
+
+    dibujar_texto(pantalla, fuente_titulo, "RANKING",
+                  ANCHO // 2, 65, (220, 90, 105), centrado=True)
+
+    dibujar_texto(pantalla, fuente, "MEJORES 5 JUGADORES",
+                  ANCHO // 2, 155, COLOR_SECUNDARIO, centrado=True)
+
+    if not ranking:
+        dibujar_texto(pantalla, fuente, "Todavía no hay puntuaciones.",
+                      ANCHO // 2, 245, COLOR_TEXTO, centrado=True)
+    else:
+        for indice, fila in enumerate(ranking[:5]):
+            nombre, puntaje, fecha, piso = fila
+            linea = "{}. {}  |  {} pts  |  piso {}".format(
+                indice + 1, nombre, puntaje, piso
+            )
+            dibujar_texto(
+                pantalla, fuente_pequena, linea,
+                ANCHO // 2, 215 + indice * 45,
+                COLOR_TEXTO, centrado=True
+            )
+
+    dibujar_texto(pantalla, fuente_pequena,
+                  "ENTER o ESC: volver al menú",
+                  ANCHO // 2, 510, COLOR_SECUNDARIO, centrado=True)
