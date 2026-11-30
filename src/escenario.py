@@ -126,6 +126,7 @@ def nuevo_estado_partida():
         "puede_teletransportarse": False,
         "tiempo_ya_usado": False,
         "teletransporte_ya_usado": False,
+        "pausa_inicio_ms": 0,
         "motivo_fin": "",
         "victoria": False,
     }

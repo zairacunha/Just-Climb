@@ -33,6 +33,7 @@ from pantallas import (
     dibujar_menu,
     dibujar_ayuda,
     dibujar_partida,
+    dibujar_pausa,
     dibujar_fin,
     dibujar_ranking,
     crear_fondos_parallax,
@@ -112,9 +113,26 @@ def main():
 
 
                 elif pantalla_actual == "juego":
-                    if evento.key == pygame.K_SPACE:
+                    if evento.key in (pygame.K_p, pygame.K_ESCAPE):
+                        estado["pausa_inicio_ms"] = ahora
+                        pantalla_actual = "pausa"
+                    elif evento.key == pygame.K_SPACE:
                         salto_presionado = True
-                    activar_poderes(estado, evento, ahora)
+                    else:
+                        activar_poderes(estado, evento, ahora)
+
+                elif pantalla_actual == "pausa":
+                    if evento.key in (pygame.K_p, pygame.K_ESCAPE):
+                        duracion_pausa = ahora - estado["pausa_inicio_ms"]
+
+                        estado["escudo_hasta"] += duracion_pausa
+                        estado["salto_alto_hasta"] += duracion_pausa
+                        estado["tiempo_detenido_hasta"] += duracion_pausa
+                        estado["invulnerable_hasta"] += duracion_pausa
+                        estado["proximo_enemigo_ms"] += duracion_pausa
+
+                        estado["pausa_inicio_ms"] = 0
+                        pantalla_actual = "juego"
 
                 elif pantalla_actual == "ingreso_nombre":
                     if evento.key == pygame.K_RETURN:
@@ -178,6 +196,8 @@ def main():
             dibujar_ayuda(pantalla, fuentes, fondos)
         elif pantalla_actual == "juego":
             dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
+        elif pantalla_actual == "pausa":
+            dibujar_pausa(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
         elif pantalla_actual == "ingreso_nombre":
             dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, True, fondos)
         elif pantalla_actual == "resultado":

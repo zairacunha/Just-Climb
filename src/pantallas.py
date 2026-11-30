@@ -559,6 +559,23 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
         dibujar_texto(pantalla, fuente, "TIEMPO DETENIDO", ANCHO // 2, 35,
                       (110, 230, 220), centrado=True)
 
+def dibujar_pausa(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None, fondos=None):
+    """Dibuja la partida congelada y muestra el aviso de pausa."""
+    dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
+
+    # Oscurezco ligeramente la pantalla para destacar el aviso.
+    capa = pygame.Surface((ANCHO, ALTO), pygame.SRCALPHA)
+    capa.fill((0, 0, 0, 150))
+    pantalla.blit(capa, (0, 0))
+
+    fuente_titulo = fuentes[0]
+    dibujar_texto(pantalla, fuente_titulo, "PAUSA",
+                  ANCHO // 2, ALTO // 2 - 25,
+                  COLOR_TEXTO, centrado=True)
+    dibujar_texto(pantalla, fuentes[2], "P o ESC: continuar",
+                  ANCHO // 2, ALTO // 2 + 35,
+                  COLOR_SECUNDARIO, centrado=True)
+
 
 def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=False, fondos=None):
     """Muestra el resultado y una lista del ranking."""
