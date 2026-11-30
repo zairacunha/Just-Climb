@@ -15,6 +15,8 @@ from config import (
     DESPLAZAMIENTO_PLATAFORMA_MAX,
     INTERVALO_ENEMIGO_MIN,
     INTERVALO_ENEMIGO_MAX,
+    INTERVALO_ESCOMBRO_MIN,
+    INTERVALO_ESCOMBRO_MAX,
 )
 
 
@@ -28,8 +30,7 @@ def crear_escenario():
     plataforma_inicial = pygame.Rect(ANCHO // 2 - 90, 520, 180, ALTO_PLATAFORMA)
     plataformas.append(plataforma_inicial)
 
-    # Se crean plataformas hacia arriba. En coordenadas del mundo, subir
-    # significa que la coordenada Y se vuelve más pequeña.
+    # Se crean plataformas hacia arriba. En coordenadas del mundo, subir significa que la coordenada Y se vuelve más pequeña.
     y = plataforma_inicial.y
     plataforma_anterior = plataforma_inicial
     cantidad_plataformas = int(ALTURA_META / SEPARACION_PLATAFORMA_MIN) + 25
@@ -111,6 +112,11 @@ def nuevo_estado_partida():
         "proximo_enemigo_ms": (
             pygame.time.get_ticks()
             + random.randint(INTERVALO_ENEMIGO_MIN, INTERVALO_ENEMIGO_MAX)
+        ),
+        "escombros_caida": [],
+        "proximo_escombro_ms": (
+            pygame.time.get_ticks()
+            + random.randint(INTERVALO_ESCOMBRO_MIN, INTERVALO_ESCOMBRO_MAX)
         ),
         "frascos": frascos,
         "poderes": poderes,

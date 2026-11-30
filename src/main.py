@@ -46,8 +46,8 @@ def main():
     sonidos = cargar_sonidos()
     iniciar_musica(sonidos)
     # SCALED agranda la imagen al tamaño de la ventana sin cambiar la lógica:
-    # el juego sigue dibujando en 800x600 y el mouse se convierte solo.
-    # RESIZABLE permite agrandar o maximizar la ventana.
+    # - El juego sigue dibujando en 800x600 y el mouse se convierte solo.
+    # - RESIZABLE permite agrandar o maximizar la ventana.
     pantalla = pygame.display.set_mode((ANCHO, ALTO), pygame.SCALED | pygame.RESIZABLE)
     fondos = crear_fondos_parallax()
     pygame.display.set_caption("JUST CLIMB — prototipo")
@@ -57,8 +57,7 @@ def main():
 
     fuentes = cargar_fuentes()
 
-    # La tabla se crea al iniciar, aunque el jugador todavía no haya terminado
-    # una partida. Así la pantalla de ranking puede abrirse sin errores.
+    # La tabla se crea al iniciar, aunque el jugador todavía no haya terminado una partida. Así la pantalla de ranking puede abrirse sin errores.
     preparar_base_datos()
 
     pantalla_actual = "menu"
@@ -130,6 +129,7 @@ def main():
                         estado["tiempo_detenido_hasta"] += duracion_pausa
                         estado["invulnerable_hasta"] += duracion_pausa
                         estado["proximo_enemigo_ms"] += duracion_pausa
+                        estado["proximo_escombro_ms"] += duracion_pausa
 
                         estado["pausa_inicio_ms"] = 0
                         pantalla_actual = "juego"
@@ -209,10 +209,6 @@ def main():
 
     pygame.quit()
 
-
-# ============================================================================
-# 8. PUNTO DE ENTRADA DEL PROGRAMA
-# ============================================================================
 
 if __name__ == "__main__":
     main()

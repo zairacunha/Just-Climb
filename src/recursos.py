@@ -248,8 +248,7 @@ def cargar_fuentes():
 
     try:
         if RUTA_FUENTE.is_file():
-            # Se reutiliza la misma familia tipográfica en títulos, textos y HUD
-            # para mantener una apariencia pixelada coherente en todo el juego.
+            # Se reutiliza la misma familia tipográfica en títulos, textos y HUD para mantener una apariencia pixelada coherente en todo el juego.
             return tuple(pygame.font.Font(str(RUTA_FUENTE), tamano) for tamano in tamanos)
 
         print("Aviso: no se encontró Kenney Pixel; se usará la fuente predeterminada.")

@@ -2,10 +2,6 @@ import sys
 from pathlib import Path
 
 
-# ============================================================================
-# CONFIGURACIÓN Y CONSTANTES DEL JUEGO
-# ============================================================================
-
 ANCHO = 800
 ALTO = 600
 FPS = 60
@@ -38,8 +34,7 @@ GRAVEDAD = 0.55
 FUERZA_SALTO = -13.5
 VELOCIDAD_HORIZONTAL = 6
 
-# Las plataformas se mantienen a una distancia alcanzable con un salto normal.
-# También se limita cuánto puede desplazarse cada plataforma respecto de la anterior.
+# Las plataformas se mantienen a una distancia alcanzable con un salto normal. También se limita cuánto puede desplazarse cada plataforma respecto de la anterior.
 SEPARACION_PLATAFORMA_MIN = 68
 SEPARACION_PLATAFORMA_MAX = 92
 DESPLAZAMIENTO_PLATAFORMA_MAX = 120
@@ -50,14 +45,32 @@ INTERVALO_ENEMIGO_MAX = 3200
 VELOCIDAD_ENEMIGO_MIN = 4
 VELOCIDAD_ENEMIGO_MAX = 6
 
+# La dificultad aumenta cada 10 pisos alcanzados.
+PISOS_POR_NIVEL_DIFICULTAD = 10
+
+# Reduzco los intervalos para que los enemigos aparezcan más seguido.
+REDUCCION_INTERVALO_POR_NIVEL = 100
+INTERVALO_ENEMIGO_MIN_LIMITE = 800
+INTERVALO_ENEMIGO_MAX_LIMITE = 1600
+
+# Aumento la velocidad de caída sin hacer que los enemigos sean imposibles de esquivar.
+AUMENTO_VELOCIDAD_POR_NIVEL = 1
+VELOCIDAD_ENEMIGO_MIN_LIMITE = 7
+VELOCIDAD_ENEMIGO_MAX_LIMITE = 9
+
+# Los escombros caen con menor frecuencia que los monstruos.
+INTERVALO_ESCOMBRO_MIN = 4500
+INTERVALO_ESCOMBRO_MAX = 6500
+VELOCIDAD_ESCOMBRO_MIN = 5
+VELOCIDAD_ESCOMBRO_MAX = 7
+
 # Tamaño de los objetos del juego.
 ANCHO_JUGADOR = 36
 ALTO_JUGADOR = 44
 ANCHO_PLATAFORMA = 105
 ALTO_PLATAFORMA = 15
 
-# La partida termina con victoria al alcanzar el piso 100.
-# Cada piso representa 500 píxeles de ascenso, medidos desde el piso 0.
+# La partida termina con victoria al alcanzar el piso 100. Cada piso representa 500 píxeles de ascenso, medidos desde el piso 0.
 MAX_PISOS = 100
 ALTURA_POR_PISO = 500
 ALTURA_META = MAX_PISOS * ALTURA_POR_PISO
@@ -68,11 +81,8 @@ DURACION_SALTO_ALTO = 5 * 60 * 1000
 DURACION_TIEMPO_DETENIDO = 3_000
 
 # Rutas del proyecto. Se distinguen dos casos:
-# - Ejecutable de PyInstaller (.exe): los assets se descomprimen en una carpeta
-#   temporal (sys._MEIPASS) que se borra al cerrar el juego. Por eso la base de
-#   datos se guarda junto al .exe, para que el ranking no se pierda.
-# - Código fuente: se detecta la raíz del proyecto tanto si se ejecuta
-#   src/main.py como main.py desde la carpeta principal del repositorio.
+# - Ejecutable de PyInstaller (.exe): los assets se descomprimen en una carpeta temporal (sys._MEIPASS) que se borra al cerrar el juego. Por eso la base de datos se guarda junto al .exe, para que el ranking no se pierda.
+# - Código fuente: se detecta la raíz del proyecto tanto si se ejecuta src/main.py como main.py desde la carpeta principal del repositorio.
 if getattr(sys, "frozen", False):
     CARPETA_PROYECTO = Path(sys._MEIPASS)
     CARPETA_DATOS = Path(sys.executable).resolve().parent
@@ -96,8 +106,7 @@ RUTA_SPRITES_WINGBOOTS = CARPETA_PROYECTO / "assets" / "images" / "wingboots"
 RUTA_FUENTE = CARPETA_PROYECTO / "assets" / "fonts" / "Kenney Pixel.ttf"
 
 NOMBRES_AUDIO = {
-    # Los nombres que Ronron proporcionó aparecen primero para que se usen
-    # exactamente esos archivos cuando estén en assets/sounds/.
+
     "musica": ("musica", "music", "background_music"),
     "game_over": ("game_over", "gameover"),
     "punto": ("punto", "recoger_punto", "collect_point", "collect"),
