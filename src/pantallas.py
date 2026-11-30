@@ -123,8 +123,7 @@ def dibujar_panel_hud(pantalla, rectangulo, textura):
         pygame.draw.rect(pantalla, (70, 74, 92), rectangulo, 2, border_radius=8)
         return
 
-    # El PNG elegido mide 48x48. Se divide en nueve partes para conservar las
-    # esquinas y escalar únicamente los bordes y el centro al tamaño del HUD.
+    # El PNG elegido mide 48x48. Se divide en nueve partes para conservar las esquinas y escalar únicamente los bordes y el centro al tamaño del HUD.
     tamano_esquina = 12
     ancho_textura, alto_textura = textura.get_size()
     tamano_esquina = min(tamano_esquina, ancho_textura // 3, alto_textura // 3)
@@ -419,8 +418,7 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                     (rect.x + 5, rect.y + 4, 4, 14),
                 )
 
-    # Los monstruos que caen se dibujan como criaturas violetas con ojos rojos.
-    # Su posición se guarda en coordenadas del mundo y se convierte a pantalla.
+    # Los monstruos que caen se dibujan como criaturas violetas con ojos rojos. Su posición se guarda en coordenadas del mundo y se convierte a pantalla.
     for enemigo in estado["enemigos_caida"]:
         rect_original = enemigo["rect"]
         y_pantalla = rect_original.y - camara_y
@@ -442,9 +440,38 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                 pygame.draw.ellipse(pantalla, (150, 75, 175), rect)
                 pygame.draw.ellipse(pantalla, (70, 35, 90), rect, 2)
                 pygame.draw.circle(pantalla, (245, 80, 100),
-                                   (rect.centerx - 6, rect.centery - 3), 3)
+                (rect.centerx - 6, rect.centery - 3), 3)
                 pygame.draw.circle(pantalla, (245, 80, 100),
-                                   (rect.centerx + 6, rect.centery - 3), 3)
+                (rect.centerx + 6, rect.centery - 3), 3)
+
+    # Dibujo los escombros como rocas grises para distinguirlos de los monstruos.
+    for escombro in estado["escombros_caida"]:
+        rect_original = escombro["rect"]
+        y_pantalla = rect_original.y - camara_y
+        if -45 <= y_pantalla <= ALTO + 45:
+            rect = pygame.Rect(
+                rect_original.x,
+                int(y_pantalla),
+                rect_original.w,
+                rect_original.h,
+            )
+            puntos = [
+                (rect.left + rect.width // 4, rect.top),
+                (rect.right - rect.width // 5, rect.top + rect.height // 6),
+                (rect.right, rect.top + rect.height * 2 // 3),
+                (rect.centerx + rect.width // 5, rect.bottom),
+                (rect.left + rect.width // 6, rect.bottom - rect.height // 8),
+                (rect.left, rect.top + rect.height // 2),
+            ]
+            pygame.draw.polygon(pantalla, (115, 115, 125), puntos)
+            pygame.draw.polygon(pantalla, (55, 55, 65), puntos, 2)
+            pygame.draw.line(
+                pantalla,
+                (75, 75, 85),
+                (rect.left + rect.width // 3, rect.top + rect.height // 3),
+                (rect.centerx, rect.centery),
+                2,
+            )
 
     colores_poder = {
         "escudo": (90, 155, 240),
