@@ -200,13 +200,13 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             estado["enemigos_caida"].remove(enemigo)
             break
 
-    # Condición de victoria provisional por altura alcanzada.
+    # Compruebo primero si el jugador alcanzó la meta del piso 100.
     if estado["altura_maxima"] >= ALTURA_META:
         estado["victoria"] = True
         estado["motivo_fin"] = "Llegaste a la cima del edificio."
 
-    # Si el jugador cae por debajo del área visible, pierde la partida.
-    if jugador.top - estado["camara_y"] > ALTO:
+    # Solo considero la caída como derrota si todavía no ganó.
+    elif jugador.top - estado["camara_y"] > ALTO:
         estado["victoria"] = False
         estado["motivo_fin"] = "Caíste fuera del edificio."
 

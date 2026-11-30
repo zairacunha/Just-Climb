@@ -33,7 +33,9 @@ from pantallas import (
     dibujar_menu,
     dibujar_ayuda,
     dibujar_partida,
+    dibujar_pausa,
     dibujar_fin,
+    dibujar_ranking,
     crear_fondos_parallax,
 )
 
@@ -82,17 +84,21 @@ def main():
                 pygame.display.toggle_fullscreen()
 
             elif evento.type == pygame.KEYDOWN:
+
                 if pantalla_actual == "menu":
                     if evento.key in (pygame.K_UP, pygame.K_w):
-                        seleccion_menu = (seleccion_menu - 1) % 3
+                        seleccion_menu = (seleccion_menu - 1) % 4
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
-                        seleccion_menu = (seleccion_menu + 1) % 3
+                        seleccion_menu = (seleccion_menu + 1) % 4
                     elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
                         if seleccion_menu == 0:
                             estado = nuevo_estado_partida()
                             pantalla_actual = "juego"
                             iniciar_musica(sonidos)
                         elif seleccion_menu == 1:
+                            ranking = obtener_mejores_puntajes()
+                            pantalla_actual = "ranking"
+                        elif seleccion_menu == 2:
                             pantalla_actual = "ayuda"
                         else:
                             corriendo = False
@@ -101,10 +107,32 @@ def main():
                     if evento.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
                         pantalla_actual = "menu"
 
+                elif pantalla_actual == "ranking":
+                    if evento.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
+                        pantalla_actual = "menu"
+
+
                 elif pantalla_actual == "juego":
-                    if evento.key == pygame.K_SPACE:
+                    if evento.key in (pygame.K_p, pygame.K_ESCAPE):
+                        estado["pausa_inicio_ms"] = ahora
+                        pantalla_actual = "pausa"
+                    elif evento.key == pygame.K_SPACE:
                         salto_presionado = True
-                    activar_poderes(estado, evento, ahora)
+                    else:
+                        activar_poderes(estado, evento, ahora)
+
+                elif pantalla_actual == "pausa":
+                    if evento.key in (pygame.K_p, pygame.K_ESCAPE):
+                        duracion_pausa = ahora - estado["pausa_inicio_ms"]
+
+                        estado["escudo_hasta"] += duracion_pausa
+                        estado["salto_alto_hasta"] += duracion_pausa
+                        estado["tiempo_detenido_hasta"] += duracion_pausa
+                        estado["invulnerable_hasta"] += duracion_pausa
+                        estado["proximo_enemigo_ms"] += duracion_pausa
+
+                        estado["pausa_inicio_ms"] = 0
+                        pantalla_actual = "juego"
 
                 elif pantalla_actual == "ingreso_nombre":
                     if evento.key == pygame.K_RETURN:
@@ -128,13 +156,13 @@ def main():
                     elif evento.key == pygame.K_m:
                         pantalla_actual = "menu"
                         iniciar_musica(sonidos)
-                    elif evento.key == pygame.K_ESCAPE or evento.key == pygame.K_q:
-                        corriendo = False
 
             elif evento.type == pygame.MOUSEBUTTONDOWN and evento.button == 1:
                 if pantalla_actual == "menu":
-                    botones = [pygame.Rect(ANCHO // 2 - 150, 275 + i * 68, 300, 50)
-                               for i in range(3)]
+                    botones = [
+                                pygame.Rect(ANCHO // 2 - 150, 235 + i * 68, 300, 50)
+                                for i in range(4)
+                            ]
                     for indice, rect in enumerate(botones):
                         if rect.collidepoint(evento.pos):
                             if indice == 0:
@@ -142,6 +170,9 @@ def main():
                                 pantalla_actual = "juego"
                                 iniciar_musica(sonidos)
                             elif indice == 1:
+                                ranking = obtener_mejores_puntajes()
+                                pantalla_actual = "ranking"
+                            elif indice == 2:
                                 pantalla_actual = "ayuda"
                             else:
                                 corriendo = False
@@ -151,10 +182,12 @@ def main():
             actualizar_partida(estado, teclas, salto_presionado, ahora, sonidos)
             if estado["vidas"] <= 0 or estado["victoria"] or estado["motivo_fin"] == "Caíste fuera del edificio.":
                 detener_musica()
-                # El efecto de Game Over se usa al perder, no al alcanzar la meta.
-                if not estado["victoria"]:
+
+                if estado["victoria"]:
+                    pantalla_actual = "ingreso_nombre"
+                else:
                     reproducir_efecto(sonidos, "game_over")
-                pantalla_actual = "ingreso_nombre"
+                    pantalla_actual = "resultado"
 
         # Dibujar la pantalla actual.
         if pantalla_actual == "menu":
@@ -163,10 +196,14 @@ def main():
             dibujar_ayuda(pantalla, fuentes, fondos)
         elif pantalla_actual == "juego":
             dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
+        elif pantalla_actual == "pausa":
+            dibujar_pausa(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
         elif pantalla_actual == "ingreso_nombre":
             dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, True, fondos)
         elif pantalla_actual == "resultado":
             dibujar_fin(pantalla, fuentes, estado, ranking, nombre_jugador, False, fondos)
+        elif pantalla_actual == "ranking":
+            dibujar_ranking(pantalla, fuentes, ranking, fondos)
 
         pygame.display.flip()
 
