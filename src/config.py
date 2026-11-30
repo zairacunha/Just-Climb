@@ -76,8 +76,6 @@ RUTA_SPRITES = CARPETA_PROYECTO / "assets" / "images" / "kenney_1bit_sprites"
 RUTA_FUENTE = CARPETA_PROYECTO / "assets" / "fonts" / "Kenney Pixel.ttf"
 
 NOMBRES_AUDIO = {
-    # Los nombres que Ronron proporcionó aparecen primero para que se usen
-    # exactamente esos archivos cuando estén en assets/sounds/.
     "musica": ("musica", "music", "background_music"),
     "game_over": ("game_over", "gameover"),
     "punto": ("punto", "recoger_punto", "collect_point", "collect"),
