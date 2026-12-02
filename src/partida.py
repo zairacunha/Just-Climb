@@ -14,6 +14,9 @@ from config import (
     DURACION_ESCUDO,
     DURACION_SALTO_ALTO,
     DURACION_TIEMPO_DETENIDO,
+    DURACION_INVULNERABILIDAD,
+    MULTIPLICADOR_SUPER_SALTO,
+    PUNTOS_FRASCO_AZUL,
     VELOCIDAD_ENEMIGO_MIN,
     VELOCIDAD_ENEMIGO_MAX,
     INTERVALO_ENEMIGO_MIN,
@@ -75,7 +78,7 @@ def aplicar_danio(estado, ahora, motivo, sonidos=None):
 
     estado["vidas"] -= 1
     reproducir_efecto(sonidos, "vida")
-    estado["invulnerable_hasta"] = ahora + 1300
+    estado["invulnerable_hasta"] = ahora + DURACION_INVULNERABILIDAD
     estado["motivo_fin"] = motivo
 
     # Un golpe empuja al jugador hacia arriba un poco para separarlo del peligro.
@@ -84,6 +87,7 @@ def aplicar_danio(estado, ahora, motivo, sonidos=None):
     if estado["vidas"] <= 0:
         estado["victoria"] = False
         estado["motivo_fin"] = "Te quedaste sin vidas."
+        estado["terminada"] = True
 
 
 def recoger_poder(estado, poder, ahora):
@@ -123,12 +127,13 @@ def activar_teletransporte(estado):
     return True
 
 
-def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
-    """Actualiza una partida durante un cuadro (frame)."""
+def mover_jugador(estado, teclas, teclas_presionadas, ahora):
+    """Actualiza el movimiento horizontal y vertical del jugador."""
     jugador = estado["jugador"]
     velocidad_salto = FUERZA_SALTO
+
     if ahora < estado["salto_alto_hasta"]:
-        velocidad_salto *= 1.35
+        velocidad_salto *= MULTIPLICADOR_SUPER_SALTO
 
     # Movimiento lateral.
     moviendo = teclas[pygame.K_LEFT] or teclas[pygame.K_a] or teclas[pygame.K_RIGHT] or teclas[pygame.K_d]
@@ -162,95 +167,112 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     # Solo se aterriza en una plataforma al caer, nunca al subir desde abajo.
     if estado["velocidad_y"] > 0:
         pie_anterior = y_anterior + jugador.h
+
         for plataforma in estado["plataformas"]:
             cruza_plataforma = (
                 pie_anterior <= plataforma.top + 3
                 and jugador.bottom >= plataforma.top
             )
             esta_encima = jugador.right > plataforma.left and jugador.left < plataforma.right
+
             if cruza_plataforma and esta_encima:
                 jugador.bottom = plataforma.top
                 estado["velocidad_y"] = 0
                 estado["en_plataforma"] = True
                 break
 
+    return moviendo
+
+
+def actualizar_camara(estado):
+    """Actualiza la cámara y registra la altura máxima alcanzada."""
+    jugador = estado["jugador"]
+
     # Cámara vertical: sigue al personaje al subir, sin volver hacia abajo.
     posicion_pantalla_y = jugador.y - estado["camara_y"]
     if posicion_pantalla_y < ALTO * 0.40:
         estado["camara_y"] = jugador.y - ALTO * 0.40
 
-    # Guardamos la mejor altura alcanzada sin superar la meta del piso 100.
+    # Guardo la mejor altura alcanzada sin superar la meta del piso 100.
     # El piso 0 es el inicio; el piso 100 corresponde a ALTURA_META.
     altura_desde_inicio = min(ALTURA_META, max(0, int(520 - jugador.y)))
     if altura_desde_inicio > estado["altura_maxima"]:
         estado["altura_maxima"] = altura_desde_inicio
 
-    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen.
+
+def actualizar_enemigos(estado, ahora):
+    """Genera y actualiza los monstruos y escombros que caen."""
     # El poder de detener el tiempo pausa su aparición y su movimiento.
-    if ahora >= estado["tiempo_detenido_hasta"]:
-        # El intervalo, la posición horizontal y la velocidad se sortean para
-        # que las apariciones no ocurran siempre de la misma manera.
-        intervalo_min, intervalo_max, velocidad_min, velocidad_max = calcular_dificultad(estado)
-        if ahora >= estado["proximo_enemigo_ms"]:
-            tamano = random.randint(30, 38)
-            enemigo = {
-                "rect": pygame.Rect(
-                    random.randint(0, ANCHO - tamano),
-                    int(estado["camara_y"] - tamano),
-                    tamano,
-                    tamano,
-                ),
-                "velocidad": random.randint(
+    if ahora < estado["tiempo_detenido_hasta"]:
+        return
 
-        # Los enemigos caen atravesando la escena y se eliminan al salir por
-        # debajo de la pantalla para que la lista no crezca indefinidamente.
-                    velocidad_min,
-                    velocidad_max,
-                ),
-                "animacion_inicio_ms": ahora,
-            }
-            estado["enemigos_caida"].append(enemigo)
-            estado["proximo_enemigo_ms"] = ahora + random.randint(
-                intervalo_min,
-                intervalo_max,
-            )
+    # Calculo la dificultad para determinar la frecuencia y velocidad de los monstruos.
+    intervalo_min, intervalo_max, velocidad_min, velocidad_max = calcular_dificultad(estado)
 
-        for enemigo in estado["enemigos_caida"][:]:
-            enemigo["rect"].y += enemigo["velocidad"]
-            if enemigo["rect"].top - estado["camara_y"] > ALTO + 45:
-                estado["enemigos_caida"].remove(enemigo)
+    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen.
+    if ahora >= estado["proximo_enemigo_ms"]:
+        tamano = random.randint(30, 38)
+        enemigo = {
+            "rect": pygame.Rect(
+                random.randint(0, ANCHO - tamano),
+                int(estado["camara_y"] - tamano),
+                tamano,
+                tamano,
+            ),
+            "velocidad": random.randint(
+                velocidad_min,
+                velocidad_max,
+            ),
+            "animacion_inicio_ms": ahora,
+        }
+        estado["enemigos_caida"].append(enemigo)
+        estado["proximo_enemigo_ms"] = ahora + random.randint(
+            intervalo_min,
+            intervalo_max,
+        )
 
-        # Los escombros aparecen desde arriba y caen con una velocidad aleatoria.
-        if ahora >= estado["proximo_escombro_ms"]:
-            tamano = random.randint(28, 38)
-            escombro = {
-                "rect": pygame.Rect(
-                    random.randint(0, ANCHO - tamano),
-                    int(estado["camara_y"] - tamano),
-                    tamano,
-                    tamano,
-                ),
-                "velocidad": random.randint(
-                    VELOCIDAD_ESCOMBRO_MIN,
-                    VELOCIDAD_ESCOMBRO_MAX,
-                ),
-            }
-            estado["escombros_caida"].append(escombro)
-            estado["proximo_escombro_ms"] = ahora + random.randint(
-                INTERVALO_ESCOMBRO_MIN,
-                INTERVALO_ESCOMBRO_MAX,
-            )
+    # Elimino los monstruos cuando salen de la pantalla.
+    for enemigo in estado["enemigos_caida"][:]:
+        enemigo["rect"].y += enemigo["velocidad"]
+        if enemigo["rect"].top - estado["camara_y"] > ALTO + 45:
+            estado["enemigos_caida"].remove(enemigo)
 
-        # Elimino los escombros cuando salen de la pantalla para evitar que la lista crezca indefinidamente.
-        for escombro in estado["escombros_caida"][:]:
-            escombro["rect"].y += escombro["velocidad"]
-            if escombro["rect"].top - estado["camara_y"] > ALTO + 45:
-                estado["escombros_caida"].remove(escombro)
+    # Los escombros aparecen desde arriba y caen con una velocidad aleatoria.
+    if ahora >= estado["proximo_escombro_ms"]:
+        tamano = random.randint(28, 38)
+        escombro = {
+            "rect": pygame.Rect(
+                random.randint(0, ANCHO - tamano),
+                int(estado["camara_y"] - tamano),
+                tamano,
+                tamano,
+            ),
+            "velocidad": random.randint(
+                VELOCIDAD_ESCOMBRO_MIN,
+                VELOCIDAD_ESCOMBRO_MAX,
+            ),
+        }
+        estado["escombros_caida"].append(escombro)
+        estado["proximo_escombro_ms"] = ahora + random.randint(
+            INTERVALO_ESCOMBRO_MIN,
+            INTERVALO_ESCOMBRO_MAX,
+        )
+
+    # Elimino los escombros cuando salen de la pantalla.
+    for escombro in estado["escombros_caida"][:]:
+        escombro["rect"].y += escombro["velocidad"]
+        if escombro["rect"].top - estado["camara_y"] > ALTO + 45:
+            estado["escombros_caida"].remove(escombro)
+
+
+def recoger_objetos(estado, ahora, sonidos=None):
+    """Gestiona la recolección de objetos y las colisiones con peligros."""
+    jugador = estado["jugador"]
 
     # Retiro cada frasco al tocarlo y sumo los puntos según su tipo.
     puntos_frascos = {
         "verde": 5,
-        "azul": 10,
+        "azul": PUNTOS_FRASCO_AZUL,
         "dorado": 25,
     }
 
@@ -267,8 +289,7 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             recoger_poder(estado, poder, ahora)
             estado["poderes"].remove(poder)
 
-    # Los monstruos que caen descuentan una vida con breve invulnerabilidad
-    # para evitar perder varias vidas en un mismo choque.
+    # Los monstruos que caen descuentan una vida con breve invulnerabilidad.
     for enemigo in estado["enemigos_caida"][:]:
         if jugador.colliderect(enemigo["rect"]):
             aplicar_danio(
@@ -292,15 +313,32 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             estado["escombros_caida"].remove(escombro)
             break
 
+
+def verificar_fin(estado):
+    """Comprueba si el jugador ganó o cayó fuera del edificio."""
+    jugador = estado["jugador"]
+
     # Compruebo primero si el jugador alcanzó la meta del piso 100.
     if estado["altura_maxima"] >= ALTURA_META:
         estado["victoria"] = True
         estado["motivo_fin"] = "Llegaste a la cima del edificio."
+        estado["terminada"] = True
 
     # Solo considero la caída como derrota si todavía no ganó.
     elif jugador.top - estado["camara_y"] > ALTO:
         estado["victoria"] = False
         estado["motivo_fin"] = "Caíste fuera del edificio."
+        estado["terminada"] = True
+
+
+def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
+    """Coordina la actualización de una partida durante un cuadro (frame)."""
+    # Actualizo cada parte de la partida en el orden necesario.
+    moviendo = mover_jugador(estado, teclas, teclas_presionadas, ahora)
+    actualizar_camara(estado)
+    actualizar_enemigos(estado, ahora)
+    recoger_objetos(estado, ahora, sonidos)
+    verificar_fin(estado)
 
     # Elijo la animación según el movimiento y el estado del jugador.
     if not estado["en_plataforma"]:
