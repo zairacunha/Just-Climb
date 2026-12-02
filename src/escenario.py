@@ -30,7 +30,8 @@ def crear_escenario():
     plataforma_inicial = pygame.Rect(ANCHO // 2 - 90, 520, 180, ALTO_PLATAFORMA)
     plataformas.append(plataforma_inicial)
 
-    # Se crean plataformas hacia arriba. En coordenadas del mundo, subir significa que la coordenada Y se vuelve más pequeña.
+    # Se crean plataformas hacia arriba. En coordenadas del mundo, subir
+    # significa que la coordenada Y se vuelve más pequeña.
     y = plataforma_inicial.y
     plataforma_anterior = plataforma_inicial
     cantidad_plataformas = int(ALTURA_META / SEPARACION_PLATAFORMA_MIN) + 25
@@ -43,7 +44,9 @@ def crear_escenario():
         )
         y -= separacion
 
-        # En vez de elegir cualquier punto de la pantalla, limitamos el cambio horizontal tomando como referencia la plataforma anterior. Así se evita que aparezca una plataforma demasiado lejos para alcanzarla.
+        # En vez de elegir cualquier punto de la pantalla, limitamos el cambio
+        # horizontal tomando como referencia la plataforma anterior. Así se
+        # evita que aparezca una plataforma demasiado lejos para alcanzarla.
         centro_anterior = plataforma_anterior.centerx
         desplazamiento = random.randint(
             -DESPLAZAMIENTO_PLATAFORMA_MAX,

@@ -11,14 +11,14 @@ from config import (
     FUERZA_SALTO,
     VELOCIDAD_HORIZONTAL,
     ALTURA_META,
-    ALTURA_POR_PISO,
-    INTERVALO_ENEMIGO_MIN,
-    INTERVALO_ENEMIGO_MAX,
-    VELOCIDAD_ENEMIGO_MIN,
-    VELOCIDAD_ENEMIGO_MAX,
     DURACION_ESCUDO,
     DURACION_SALTO_ALTO,
     DURACION_TIEMPO_DETENIDO,
+    VELOCIDAD_ENEMIGO_MIN,
+    VELOCIDAD_ENEMIGO_MAX,
+    INTERVALO_ENEMIGO_MIN,
+    INTERVALO_ENEMIGO_MAX,
+    ALTURA_POR_PISO,
     PISOS_POR_NIVEL_DIFICULTAD,
     REDUCCION_INTERVALO_POR_NIVEL,
     INTERVALO_ENEMIGO_MIN_LIMITE,
@@ -66,8 +66,6 @@ def calcular_dificultad(estado):
     )
 
     return intervalo_min, intervalo_max, velocidad_min, velocidad_max
-
-
 def aplicar_danio(estado, ahora, motivo, sonidos=None):
     """Resta una vida si el personaje no está protegido ni invulnerable."""
     protegido = ahora < estado["escudo_hasta"]
@@ -149,7 +147,8 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     elif jugador.left > ANCHO:
         jugador.right = 0
 
-    # El salto solo se permite desde una plataforma y se inicia al presionar la tecla, no por mantenerla apretada.
+    # El salto solo se permite desde una plataforma y se inicia al presionar
+    # la tecla, no por mantenerla apretada.
     if teclas_presionadas and estado["en_plataforma"]:
         estado["velocidad_y"] = velocidad_salto
         estado["en_plataforma"] = False
@@ -180,14 +179,17 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if posicion_pantalla_y < ALTO * 0.40:
         estado["camara_y"] = jugador.y - ALTO * 0.40
 
-    # Guardamos la mejor altura alcanzada sin superar la meta del piso 100. El piso 0 es el inicio; el piso 100 corresponde a ALTURA_META.
+    # Guardamos la mejor altura alcanzada sin superar la meta del piso 100.
+    # El piso 0 es el inicio; el piso 100 corresponde a ALTURA_META.
     altura_desde_inicio = min(ALTURA_META, max(0, int(520 - jugador.y)))
     if altura_desde_inicio > estado["altura_maxima"]:
         estado["altura_maxima"] = altura_desde_inicio
 
-    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen. El poder de detener el tiempo pausa su aparición y su movimiento.
+    # Los monstruos aparecen aleatoriamente por encima de la zona visible y caen.
+    # El poder de detener el tiempo pausa su aparición y su movimiento.
     if ahora >= estado["tiempo_detenido_hasta"]:
-        # El intervalo, la posición horizontal y la velocidad se sortean para que las apariciones no ocurran siempre de la misma manera.
+        # El intervalo, la posición horizontal y la velocidad se sortean para
+        # que las apariciones no ocurran siempre de la misma manera.
         intervalo_min, intervalo_max, velocidad_min, velocidad_max = calcular_dificultad(estado)
         if ahora >= estado["proximo_enemigo_ms"]:
             tamano = random.randint(30, 38)
@@ -199,6 +201,9 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
                     tamano,
                 ),
                 "velocidad": random.randint(
+
+        # Los enemigos caen atravesando la escena y se eliminan al salir por
+        # debajo de la pantalla para que la lista no crezca indefinidamente.
                     velocidad_min,
                     velocidad_max,
                 ),
@@ -210,7 +215,6 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
                 intervalo_max,
             )
 
-        # Los enemigos caen atravesando la escena y se eliminan al salir por debajo de la pantalla para que la lista no crezca indefinidamente.
         for enemigo in estado["enemigos_caida"][:]:
             enemigo["rect"].y += enemigo["velocidad"]
             if enemigo["rect"].top - estado["camara_y"] > ALTO + 45:
@@ -263,7 +267,8 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             recoger_poder(estado, poder, ahora)
             estado["poderes"].remove(poder)
 
-    # Los monstruos que caen descuentan una vida con breve invulnerabilidad para evitar perder varias vidas en un mismo choque.
+    # Los monstruos que caen descuentan una vida con breve invulnerabilidad
+    # para evitar perder varias vidas en un mismo choque.
     for enemigo in estado["enemigos_caida"][:]:
         if jugador.colliderect(enemigo["rect"]):
             aplicar_danio(
@@ -309,7 +314,6 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if nueva_animacion != estado["animacion"]:
         estado["animacion"] = nueva_animacion
         estado["animacion_inicio_ms"] = ahora
-
 
 def activar_poderes(estado, evento, ahora):
     """Activa los poderes que requieren pulsar una tecla."""

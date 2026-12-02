@@ -241,14 +241,14 @@ def cargar_sprites():
     return sprites
 
 
-
 def cargar_fuentes():
     """Carga la fuente pixelada y usa la tipografía de Pygame como respaldo."""
     tamanos = (64, 30, 24)
 
     try:
         if RUTA_FUENTE.is_file():
-            # Se reutiliza la misma familia tipográfica en títulos, textos y HUD para mantener una apariencia pixelada coherente en todo el juego.
+            # Se reutiliza la misma familia tipográfica en títulos, textos y HUD
+            # para mantener una apariencia pixelada coherente en todo el juego.
             return tuple(pygame.font.Font(str(RUTA_FUENTE), tamano) for tamano in tamanos)
 
         print("Aviso: no se encontró Kenney Pixel; se usará la fuente predeterminada.")
