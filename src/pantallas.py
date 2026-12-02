@@ -633,8 +633,8 @@ def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=Fa
     dibujar_texto(pantalla, fuente, "MEJORES 5", ANCHO // 2, 202,
                   (220, 90, 105), centrado=True)
     for indice, fila in enumerate(ranking[:5]):
-        nombre, puntaje, fecha, piso = fila
-        linea = "{}. {}  |  {} pts  |  piso {}".format(indice + 1, nombre, puntaje, piso)
+        nombre_ranking, puntaje, fecha, piso = fila
+        linea = "{}. {}  |  {} pts  |  piso {}".format(indice + 1, nombre_ranking, puntaje, piso)
         dibujar_texto(pantalla, fuente_pequena, linea, ANCHO // 2, 246 + indice * 29,
                       COLOR_TEXTO, centrado=True)
 

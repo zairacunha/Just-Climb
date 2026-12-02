@@ -83,6 +83,14 @@ DURACION_ESCUDO = 10_000
 DURACION_SALTO_ALTO = 5 * 60 * 1000
 DURACION_TIEMPO_DETENIDO = 3_000
 
+# Probabilidades y valores de los objetos y poderes.
+PROBABILIDAD_FRASCO = 0.27
+PROBABILIDAD_POWER_UP = 0.075
+INDICE_PODER_VIDA_EXTRA = 12
+DURACION_INVULNERABILIDAD = 1300
+MULTIPLICADOR_SUPER_SALTO = 1.35
+PUNTOS_FRASCO_AZUL = 10
+
 # Rutas del proyecto. Se distinguen dos casos:
 # - Ejecutable de PyInstaller (.exe): los assets se descomprimen en una carpeta
 #   temporal (sys._MEIPASS) que se borra al cerrar el juego. Por eso la base de

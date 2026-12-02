@@ -10,6 +10,9 @@ from config import (
     ALTO_PLATAFORMA,
     ANCHO_PLATAFORMA,
     ALTURA_META,
+    INDICE_PODER_VIDA_EXTRA,
+    PROBABILIDAD_FRASCO,
+    PROBABILIDAD_POWER_UP,
     SEPARACION_PLATAFORMA_MIN,
     SEPARACION_PLATAFORMA_MAX,
     DESPLAZAMIENTO_PLATAFORMA_MAX,
@@ -63,7 +66,7 @@ def crear_escenario():
         plataforma_anterior = plataforma
 
         # Algunas plataformas pueden tener un frasco o un power-up.
-        if random.random() < 0.27:
+        if random.random() < PROBABILIDAD_FRASCO:
             tipo = random.choices(
                 ["verde", "azul", "dorado"],
                 weights=[70, 25, 5],
@@ -82,12 +85,12 @@ def crear_escenario():
             frascos.append(frasco)
 
         # A Second Chance aparece como máximo una vez por partida.
-        if indice == 12:
+        if indice == INDICE_PODER_VIDA_EXTRA:
             poderes.append({
                 "rect": pygame.Rect(x + 42, y - 42, 30, 30),
                 "tipo": "vida",
             })
-        elif random.random() < 0.075:
+        elif random.random() < PROBABILIDAD_POWER_UP:
             tipo = random.choice(["escudo", "salto", "tiempo", "teletransporte"])
             poderes.append({
                 "rect": pygame.Rect(x + 42, y - 42, 30, 30),
@@ -137,5 +140,6 @@ def nuevo_estado_partida():
         "teletransporte_ya_usado": False,
         "pausa_inicio_ms": 0,
         "motivo_fin": "",
+        "terminada": False,
         "victoria": False,
     }

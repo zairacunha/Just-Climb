@@ -50,7 +50,7 @@ def main():
     # - RESIZABLE permite agrandar o maximizar la ventana.
     pantalla = pygame.display.set_mode((ANCHO, ALTO), pygame.SCALED | pygame.RESIZABLE)
     fondos = crear_fondos_parallax()
-    pygame.display.set_caption("JUST CLIMB — prototipo")
+    pygame.display.set_caption("JUST CLIMB")
     reloj = pygame.time.Clock()
     textura_hud = cargar_panel_hud()
     sprites = cargar_sprites()
@@ -64,9 +64,24 @@ def main():
     seleccion_menu = 0
     estado = nuevo_estado_partida()
     nombre_jugador = ""
-    nombre_guardado = False
     ranking = obtener_mejores_puntajes()
     corriendo = True
+
+    def ejecutar_opcion_menu(indice):
+        """Ejecuta la opción seleccionada en el menú."""
+        nonlocal estado, pantalla_actual, corriendo, ranking
+
+        if indice == 0:
+            estado = nuevo_estado_partida()
+            pantalla_actual = "juego"
+            iniciar_musica(sonidos)
+        elif indice == 1:
+            ranking = obtener_mejores_puntajes()
+            pantalla_actual = "ranking"
+        elif indice == 2:
+            pantalla_actual = "ayuda"
+        else:
+            corriendo = False
 
     while corriendo:
         reloj.tick(FPS)
@@ -90,17 +105,7 @@ def main():
                     elif evento.key in (pygame.K_DOWN, pygame.K_s):
                         seleccion_menu = (seleccion_menu + 1) % 4
                     elif evento.key in (pygame.K_RETURN, pygame.K_SPACE):
-                        if seleccion_menu == 0:
-                            estado = nuevo_estado_partida()
-                            pantalla_actual = "juego"
-                            iniciar_musica(sonidos)
-                        elif seleccion_menu == 1:
-                            ranking = obtener_mejores_puntajes()
-                            pantalla_actual = "ranking"
-                        elif seleccion_menu == 2:
-                            pantalla_actual = "ayuda"
-                        else:
-                            corriendo = False
+                        ejecutar_opcion_menu(seleccion_menu)
 
                 elif pantalla_actual == "ayuda":
                     if evento.key in (pygame.K_ESCAPE, pygame.K_RETURN, pygame.K_SPACE):
@@ -138,7 +143,6 @@ def main():
                     if evento.key == pygame.K_RETURN:
                         guardar_puntaje(nombre_jugador, estado["puntaje"],
                                         int(estado["altura_maxima"] / ALTURA_POR_PISO))
-                        nombre_guardado = True
                         ranking = obtener_mejores_puntajes()
                         pantalla_actual = "resultado"
                     elif evento.key == pygame.K_BACKSPACE:
@@ -150,7 +154,6 @@ def main():
                     if evento.key == pygame.K_r:
                         estado = nuevo_estado_partida()
                         nombre_jugador = ""
-                        nombre_guardado = False
                         pantalla_actual = "juego"
                         iniciar_musica(sonidos)
                     elif evento.key == pygame.K_m:
@@ -165,22 +168,12 @@ def main():
                             ]
                     for indice, rect in enumerate(botones):
                         if rect.collidepoint(evento.pos):
-                            if indice == 0:
-                                estado = nuevo_estado_partida()
-                                pantalla_actual = "juego"
-                                iniciar_musica(sonidos)
-                            elif indice == 1:
-                                ranking = obtener_mejores_puntajes()
-                                pantalla_actual = "ranking"
-                            elif indice == 2:
-                                pantalla_actual = "ayuda"
-                            else:
-                                corriendo = False
+                            ejecutar_opcion_menu(indice)
 
         # Actualizar el juego solo cuando está en curso.
         if pantalla_actual == "juego":
             actualizar_partida(estado, teclas, salto_presionado, ahora, sonidos)
-            if estado["vidas"] <= 0 or estado["victoria"] or estado["motivo_fin"] == "Caíste fuera del edificio.":
+            if estado["terminada"]:
                 detener_musica()
 
                 if estado["victoria"]:
