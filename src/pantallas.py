@@ -1,6 +1,8 @@
 
 import pygame
 
+import random
+
 from config import (
     ANCHO,
     ALTO,
@@ -14,6 +16,14 @@ from config import (
     COLOR_PLATAFORMA,
     COLOR_JUGADOR,
     COLOR_FRASCO,
+    COLOR_CIELO_SUPERIOR,
+    COLOR_CIELO_INFERIOR,
+    COLOR_NUBE_LEJANA,
+    COLOR_NUBE_CERCANA,
+    VELOCIDAD_NUBES_LEJANAS,
+    VELOCIDAD_NUBES_CERCANAS,
+    VELOCIDAD_HORIZONTAL_LEJANA,
+    VELOCIDAD_HORIZONTAL_CERCANA,
 )
 
 
@@ -27,29 +37,48 @@ def dibujar_texto(pantalla, fuente, texto, x, y, color=COLOR_TEXTO, centrado=Fal
 
 
 def dibujar_sprite(pantalla, sprites, nombre, rectangulo, tinte=None):
-    """Dibuja un sprite escalado sin suavizado para conservar el pixel art."""
-    imagen = sprites.get(nombre) if sprites else None
+    """Dibuja una variante ya preparada del sprite."""
+    if not sprites:
+        return False
+
+    imagen = sprites.get(nombre)
+
     if imagen is None:
         return False
 
-    # Se escala con transform.scale, no smoothscale, para mantener bordes nítidos.
-    imagen = imagen.copy()
-    if tinte:
-        imagen.fill((*tinte, 255), special_flags=pygame.BLEND_RGBA_MULT)
+    # Busco la variante según el tamaño o el tipo del objeto.
+    if nombre == "enemy":
+        imagen = imagen.get(rectangulo.width)
+    elif nombre == "powerup":
+        imagen = imagen.get(tinte)
 
-    # Se conserva la proporción original y se centra dentro de la caja lógica.
-    factor = min(
-        rectangulo.width / imagen.get_width(),
-        rectangulo.height / imagen.get_height(),
-    )
-    ancho = max(1, int(imagen.get_width() * factor))
-    alto = max(1, int(imagen.get_height() * factor))
-    imagen = pygame.transform.scale(imagen, (ancho, alto))
+    if imagen is None:
+        return False
+
+    # Centro la imagen preparada dentro del rectángulo del objeto.
     destino = imagen.get_rect(center=rectangulo.center)
     pantalla.blit(imagen, destino.topleft)
     return True
 
 
+def dibujar_animacion(pantalla, sprites, nombre, rectangulo, ahora, inicio, mirando_izquierda=False):
+    """Dibuja el fotograma correspondiente de una animación."""
+    animaciones = sprites.get("animaciones", {})
+
+    sufijo = "_izquierda" if mirando_izquierda else ""
+    frames = animaciones.get(nombre + sufijo)
+
+    if not frames:
+        return False
+
+    # Cambio de fotograma cada 100 milisegundos.
+    indice = ((ahora - inicio) // 100) % len(frames)
+    imagen = frames[indice]
+
+    destino = imagen.get_rect(center=rectangulo.center)
+    pantalla.blit(imagen, destino.topleft)
+
+    return True
 def dibujar_plataforma_texturizada(pantalla, rectangulo, sprites):
     """Repite el tile de plataforma horizontalmente, sin estirar sus píxeles."""
     imagen = sprites.get("platform") if sprites else None
@@ -144,40 +173,177 @@ def dibujar_panel_hud(pantalla, rectangulo, textura):
         recorte.set_alpha(210)
         pantalla.blit(recorte, (destino[0], destino[1]))
 
+def crear_cielo():
+    """Crea una superficie con un degradado vertical para el fondo."""
+    cielo = pygame.Surface((ANCHO, ALTO))
 
-def dibujar_fondo(pantalla):
-    """Pinta el fondo y unas líneas tenues para dar sensación de edificio."""
-    pantalla.fill(COLOR_FONDO)
-    for x in range(40, ANCHO, 120):
-        pygame.draw.line(pantalla, (27, 30, 43), (x, 0), (x, ALTO), 1)
-    for y in range(35, ALTO, 100):
-        pygame.draw.line(pantalla, (25, 28, 40), (0, y), (ANCHO, y), 1)
+    for y in range(ALTO):
+        proporcion = y / ALTO
+
+        rojo = int(
+            COLOR_CIELO_SUPERIOR[0] +
+            (COLOR_CIELO_INFERIOR[0] - COLOR_CIELO_SUPERIOR[0]) * proporcion
+        )
+        verde = int(
+            COLOR_CIELO_SUPERIOR[1] +
+            (COLOR_CIELO_INFERIOR[1] - COLOR_CIELO_SUPERIOR[1]) * proporcion
+        )
+        azul = int(
+            COLOR_CIELO_SUPERIOR[2] +
+            (COLOR_CIELO_INFERIOR[2] - COLOR_CIELO_SUPERIOR[2]) * proporcion
+        )
+
+        pygame.draw.line(cielo, (rojo, verde, azul), (0, y), (ANCHO, y))
+
+    return cielo
 
 
-def dibujar_menu(pantalla, fuentes, seleccion):
+def crear_nube(ancho, alto, color):
+    """Genera una nube con varias elipses superpuestas."""
+    nube = pygame.Surface((ancho, alto), pygame.SRCALPHA)
+
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.15, alto * 0.35, ancho * 0.45, alto * 0.55)
+    )
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.35, alto * 0.10, ancho * 0.40, alto * 0.75)
+    )
+    pygame.draw.ellipse(
+        nube,
+        color,
+        (ancho * 0.55, alto * 0.35, ancho * 0.35, alto * 0.55)
+    )
+
+    return nube
+
+
+def crear_capa_nubes(cantidad, color, ancho_min, ancho_max, alto_min, alto_max):
+    """Crea una lista de nubes con posiciones y tamaños aleatorios."""
+
+    nubes = []
+
+    for _ in range(cantidad):
+        ancho = random.randint(ancho_min, ancho_max)
+        alto = random.randint(alto_min, alto_max)
+
+        nube = crear_nube(ancho, alto, color)
+
+        x = random.randint(-ancho, ANCHO)
+        y = random.randint(0, ALTO)
+
+        nubes.append((nube, x, y))
+
+    return nubes
+
+
+def crear_fondos_parallax():
+    """Prepara el cielo y las dos capas de nubes del fondo."""
+    cielo = crear_cielo()
+
+    nubes_lejanas = crear_capa_nubes(
+        8, COLOR_NUBE_LEJANA,
+        90, 150,
+        25, 45
+    )
+
+    nubes_cercanas = crear_capa_nubes(
+        6, COLOR_NUBE_CERCANA,
+        140, 230,
+        45, 75
+    )
+
+    return cielo, nubes_lejanas, nubes_cercanas
+
+
+def dibujar_capa_nubes(pantalla, nubes, camara_y, velocidad,
+                       velocidad_horizontal, tiempo_ms):
+    """Dibuja una capa de nubes con movimiento parallax vertical y horizontal."""
+    for nube, x, y in nubes:
+        ancho = nube.get_width()
+        alto = nube.get_height()
+
+        # Calculo el desplazamiento vertical según la cámara.
+        y_pantalla = int((y - camara_y * velocidad) % (ALTO + alto)) - alto
+
+        # Calculo el desplazamiento horizontal según el tiempo transcurrido.
+        desplazamiento_x = (
+            tiempo_ms / 1000 * velocidad_horizontal
+        ) % (ANCHO + ancho)
+
+        x_pantalla = int((x - desplazamiento_x) % (ANCHO + ancho)) - ancho
+
+        # Dibujo la nube y sus copias para evitar cortes en los bordes.
+        pantalla.blit(nube, (x_pantalla, y_pantalla))
+        pantalla.blit(nube, (x_pantalla + ANCHO + ancho, y_pantalla))
+        pantalla.blit(nube, (x_pantalla, y_pantalla + ALTO + alto))
+        pantalla.blit(
+            nube,
+            (x_pantalla + ANCHO + ancho, y_pantalla + ALTO + alto)
+        )
+
+
+def dibujar_fondo(pantalla, fondos, camara_y=0):
+    """Dibuja el cielo y las capas de nubes con efecto parallax."""
+    cielo, nubes_lejanas, nubes_cercanas = fondos
+
+    # Obtengo el tiempo para mantener el movimiento continuo.
+    tiempo_ms = pygame.time.get_ticks()
+
+    pantalla.blit(cielo, (0, 0))
+
+    dibujar_capa_nubes(
+        pantalla,
+        nubes_lejanas,
+        camara_y,
+        VELOCIDAD_NUBES_LEJANAS,
+        VELOCIDAD_HORIZONTAL_LEJANA,
+        tiempo_ms
+    )
+
+    dibujar_capa_nubes(
+        pantalla,
+        nubes_cercanas,
+        camara_y,
+        VELOCIDAD_NUBES_CERCANAS,
+        VELOCIDAD_HORIZONTAL_CERCANA,
+        tiempo_ms
+    )
+
+
+
+def dibujar_menu(pantalla, fuentes, seleccion, fondos):
     """Muestra el menú principal."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, _ = fuentes
     dibujar_texto(pantalla, fuente_titulo, "JUST CLIMB", ANCHO // 2, 115,
                   (220, 90, 105), centrado=True)
     dibujar_texto(pantalla, fuente, "Escapa del edificio abandonado",
                   ANCHO // 2, 185, COLOR_SECUNDARIO, centrado=True)
 
-    opciones = ["ESCAPE - Jugar", "HELP - Ayuda", "GIVE UP - Salir"]
+    opciones = [
+        "ESCAPE - Jugar",
+        "SCORE - Ranking",
+        "HELP - Ayuda",
+        "GIVE UP - Salir",
+    ]
     botones = []
     for indice, opcion in enumerate(opciones):
-        rectangulo = pygame.Rect(ANCHO // 2 - 150, 275 + indice * 68, 300, 50)
+        rectangulo = pygame.Rect(ANCHO // 2 - 150, 235 + indice * 68, 300, 50)
         dibujar_boton(pantalla, fuente, rectangulo, opcion, indice == seleccion)
         botones.append(rectangulo)
 
     dibujar_texto(pantalla, fuente, "Flechas para elegir · Enter para confirmar",
-                  ANCHO // 2, 510, COLOR_SECUNDARIO, centrado=True)
+                  ANCHO // 2, 535, COLOR_SECUNDARIO, centrado=True)
     return botones
 
 
-def dibujar_ayuda(pantalla, fuentes):
+def dibujar_ayuda(pantalla, fuentes, fondos):
     """Muestra los controles y explica brevemente las reglas."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, fuente_pequena = fuentes
     dibujar_texto(pantalla, fuente_titulo, "AYUDA", ANCHO // 2, 55,
                   (220, 90, 105), centrado=True)
@@ -202,12 +368,12 @@ def dibujar_ayuda(pantalla, fuentes):
                       COLOR_TEXTO, centrado=True)
 
 
-def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None):
+def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None, fondos=None):
     """Dibuja el escenario, el personaje y el HUD."""
-    dibujar_fondo(pantalla)
     fuente_titulo, fuente, fuente_pequena = fuentes
     camara_y = estado["camara_y"]
 
+    dibujar_fondo(pantalla, fondos, camara_y)
     # Solo dibujamos objetos cercanos a la pantalla para evitar trabajo inútil.
     for plataforma in estado["plataformas"]:
         y_pantalla = plataforma.y - camara_y
@@ -218,13 +384,35 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                 pygame.draw.rect(pantalla, (44, 98, 78), rect, 2, border_radius=5)
 
     for frasco in estado["frascos"]:
-        y_pantalla = frasco.y - camara_y
+        rect_original = frasco["rect"]
+        y_pantalla = rect_original.y - camara_y
+
         if -40 <= y_pantalla <= ALTO + 40:
-            rect = pygame.Rect(frasco.x, int(y_pantalla), frasco.w, frasco.h)
-            # El pack no contiene un frasco inequívoco; conservamos el dibujo
-            # provisional para que el objeto siga siendo reconocible.
-            pygame.draw.rect(pantalla, COLOR_FRASCO, rect, border_radius=4)
-            pygame.draw.rect(pantalla, (200, 250, 255), (rect.x + 5, rect.y + 4, 4, 14))
+            rect = pygame.Rect(
+                rect_original.x,
+                int(y_pantalla),
+                rect_original.w,
+                rect_original.h,
+            )
+
+            # Dibujo la animación correspondiente al color del frasco.
+            nombre = "pocion_" + frasco["tipo"]
+
+            if not dibujar_animacion(
+                pantalla,
+                sprites,
+                nombre,
+                rect,
+                ahora,
+                0,
+            ):
+                # Mantengo un dibujo provisional si no se pudo cargar el sprite.
+                pygame.draw.rect(pantalla, COLOR_FRASCO, rect, border_radius=4)
+                pygame.draw.rect(
+                    pantalla,
+                    (200, 250, 255),
+                    (rect.x + 5, rect.y + 4, 4, 14),
+                )
 
     # Los monstruos que caen se dibujan como criaturas violetas con ojos rojos.
     # Su posición se guarda en coordenadas del mundo y se convierte a pantalla.
@@ -238,13 +426,57 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
                 rect_original.w,
                 rect_original.h,
             )
-            if not dibujar_sprite(pantalla, sprites, "enemy", rect, (230, 155, 210)):
+            if not dibujar_animacion(
+                pantalla,
+                sprites,
+                "bat",
+                rect,
+                ahora,
+                enemigo["animacion_inicio_ms"],
+            ) and not dibujar_sprite(pantalla, sprites, "enemy", rect):
                 pygame.draw.ellipse(pantalla, (150, 75, 175), rect)
                 pygame.draw.ellipse(pantalla, (70, 35, 90), rect, 2)
-                pygame.draw.circle(pantalla, (245, 80, 100),
-                                   (rect.centerx - 6, rect.centery - 3), 3)
-                pygame.draw.circle(pantalla, (245, 80, 100),
-                                   (rect.centerx + 6, rect.centery - 3), 3)
+                pygame.draw.circle(
+                    pantalla,
+                    (245, 80, 100),
+                    (rect.centerx - 6, rect.centery - 3),
+                    3,
+                )
+                pygame.draw.circle(
+                    pantalla,
+                    (245, 80, 100),
+                    (rect.centerx + 6, rect.centery - 3),
+                    3,
+                )
+
+    # Dibujo los escombros como rocas grises para distinguirlos de los monstruos.
+    for escombro in estado["escombros_caida"]:
+        rect_original = escombro["rect"]
+        y_pantalla = rect_original.y - camara_y
+        if -45 <= y_pantalla <= ALTO + 45:
+            rect = pygame.Rect(
+                rect_original.x,
+                int(y_pantalla),
+                rect_original.w,
+                rect_original.h,
+            )
+            puntos = [
+                (rect.left + rect.width // 4, rect.top),
+                (rect.right - rect.width // 5, rect.top + rect.height // 6),
+                (rect.right, rect.top + rect.height * 2 // 3),
+                (rect.centerx + rect.width // 5, rect.bottom),
+                (rect.left + rect.width // 6, rect.bottom - rect.height // 8),
+                (rect.left, rect.top + rect.height // 2),
+            ]
+            pygame.draw.polygon(pantalla, (115, 115, 125), puntos)
+            pygame.draw.polygon(pantalla, (55, 55, 65), puntos, 2)
+            pygame.draw.line(
+                pantalla,
+                (75, 75, 85),
+                (rect.left + rect.width // 3, rect.top + rect.height // 3),
+                (rect.centerx, rect.centery),
+                2,
+            )
 
     colores_poder = {
         "escudo": (90, 155, 240),
@@ -259,7 +491,29 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
         y_pantalla = rect_original.y - camara_y
         if -40 <= y_pantalla <= ALTO + 40:
             rect = pygame.Rect(rect_original.x, int(y_pantalla), rect_original.w, rect_original.h)
-            if dibujar_sprite(pantalla, sprites, "powerup", rect, colores_poder[poder["tipo"]]):
+            icono_poder = {
+                "vida": "vida",
+                "tiempo": "tiempo",
+            }.get(poder["tipo"])
+
+            if icono_poder and sprites and sprites.get(icono_poder):
+                imagen = sprites[icono_poder]
+                destino = imagen.get_rect(center=rect.center)
+                pantalla.blit(imagen, destino.topleft)
+                continue
+
+            animacion_poder = {
+                "escudo": "shield",
+                "teletransporte": "portal",
+            }.get(poder["tipo"])
+
+            if animacion_poder and dibujar_animacion(
+                pantalla, sprites, animacion_poder, rect, ahora, 0
+            ):
+                dibujar_texto(pantalla, fuente_pequena, letras_poder[poder["tipo"]],
+                              rect.centerx, rect.centery - fuente_pequena.get_height() // 2,
+                              COLOR_TEXTO, centrado=True)
+            elif dibujar_sprite(pantalla, sprites, "powerup", rect, poder["tipo"]):
                 dibujar_texto(pantalla, fuente_pequena, letras_poder[poder["tipo"]],
                               rect.centerx, rect.centery - fuente_pequena.get_height() // 2,
                               COLOR_TEXTO, centrado=True)
@@ -276,7 +530,23 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
     # Alternar el parpadeo al recibir daño; así se nota la invulnerabilidad.
     mostrar_jugador = not (protegido and (ahora // 100) % 2 == 0)
     if mostrar_jugador:
-        if not dibujar_sprite(pantalla, sprites, "player", jugador_pantalla, (255, 235, 190)):
+        # Dibujo la animación correspondiente al estado actual del personaje.
+        nombre_animacion = estado["animacion"]
+
+        if not dibujar_animacion(
+            pantalla,
+            sprites,
+            nombre_animacion,
+            jugador_pantalla,
+            ahora,
+            estado["animacion_inicio_ms"],
+            estado["mirando_izquierda"],
+        ) and not dibujar_sprite(
+            pantalla,
+            sprites,
+            "player_izquierda" if estado["mirando_izquierda"] else "player",
+            jugador_pantalla,
+        ):
             pygame.draw.rect(pantalla, COLOR_JUGADOR, jugador_pantalla, border_radius=8)
             pygame.draw.rect(pantalla, (75, 52, 40), jugador_pantalla, 2, border_radius=8)
             pygame.draw.circle(pantalla, (35, 35, 45),
@@ -320,10 +590,27 @@ def dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=
         dibujar_texto(pantalla, fuente, "TIEMPO DETENIDO", ANCHO // 2, 35,
                       (110, 230, 220), centrado=True)
 
+def dibujar_pausa(pantalla, fuentes, estado, ahora, textura_hud=None, sprites=None, fondos=None):
+    """Dibuja la partida congelada y muestra el aviso de pausa."""
+    dibujar_partida(pantalla, fuentes, estado, ahora, textura_hud, sprites, fondos)
 
-def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=False):
+    # Oscurezco ligeramente la pantalla para destacar el aviso.
+    capa = pygame.Surface((ANCHO, ALTO), pygame.SRCALPHA)
+    capa.fill((0, 0, 0, 150))
+    pantalla.blit(capa, (0, 0))
+
+    fuente_titulo = fuentes[0]
+    dibujar_texto(pantalla, fuente_titulo, "PAUSA",
+                  ANCHO // 2, ALTO // 2 - 25,
+                  COLOR_TEXTO, centrado=True)
+    dibujar_texto(pantalla, fuentes[2], "P o ESC: continuar",
+                  ANCHO // 2, ALTO // 2 + 35,
+                  COLOR_SECUNDARIO, centrado=True)
+
+
+def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=False, fondos=None):
     """Muestra el resultado y una lista del ranking."""
-    dibujar_fondo(pantalla)
+    dibujar_fondo(pantalla, fondos)
     fuente_titulo, fuente, fuente_pequena = fuentes
     titulo = "¡ESCAPASTE!" if estado["victoria"] else "GAME OVER"
     color_titulo = (110, 220, 155) if estado["victoria"] else (230, 90, 105)
@@ -351,6 +638,37 @@ def dibujar_fin(pantalla, fuentes, estado, ranking, nombre, ingresando_nombre=Fa
         dibujar_texto(pantalla, fuente_pequena, linea, ANCHO // 2, 246 + indice * 29,
                       COLOR_TEXTO, centrado=True)
 
-    dibujar_texto(pantalla, fuente_pequena,
-                  "R: volver a jugar    M: menú    ESC: salir",
+    opciones = "R: volver a jugar    M: menú" if estado["victoria"] else "R: continuar    M: menú"
+    dibujar_texto(pantalla, fuente_pequena, opciones,
                   ANCHO // 2, 430, COLOR_SECUNDARIO, centrado=True)
+
+
+def dibujar_ranking(pantalla, fuentes, ranking, fondos=None):
+    """Muestra los cinco mejores resultados guardados."""
+    dibujar_fondo(pantalla, fondos)
+    fuente_titulo, fuente, fuente_pequena = fuentes
+
+    dibujar_texto(pantalla, fuente_titulo, "RANKING",
+                  ANCHO // 2, 65, (220, 90, 105), centrado=True)
+
+    dibujar_texto(pantalla, fuente, "MEJORES 5 JUGADORES",
+                  ANCHO // 2, 155, COLOR_SECUNDARIO, centrado=True)
+
+    if not ranking:
+        dibujar_texto(pantalla, fuente, "Todavía no hay puntuaciones.",
+                      ANCHO // 2, 245, COLOR_TEXTO, centrado=True)
+    else:
+        for indice, fila in enumerate(ranking[:5]):
+            nombre, puntaje, fecha, piso = fila
+            linea = "{}. {}  |  {} pts  |  piso {}".format(
+                indice + 1, nombre, puntaje, piso
+            )
+            dibujar_texto(
+                pantalla, fuente_pequena, linea,
+                ANCHO // 2, 215 + indice * 45,
+                COLOR_TEXTO, centrado=True
+            )
+
+    dibujar_texto(pantalla, fuente_pequena,
+                  "ENTER o ESC: volver al menú",
+                  ANCHO // 2, 510, COLOR_SECUNDARIO, centrado=True)

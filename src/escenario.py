@@ -15,6 +15,8 @@ from config import (
     DESPLAZAMIENTO_PLATAFORMA_MAX,
     INTERVALO_ENEMIGO_MIN,
     INTERVALO_ENEMIGO_MAX,
+    INTERVALO_ESCOMBRO_MIN,
+    INTERVALO_ESCOMBRO_MAX,
 )
 
 
@@ -62,7 +64,21 @@ def crear_escenario():
 
         # Algunas plataformas pueden tener un frasco o un power-up.
         if random.random() < 0.27:
-            frasco = pygame.Rect(x + random.randint(8, 70), y - 34, 18, 24)
+            tipo = random.choices(
+                ["verde", "azul", "dorado"],
+                weights=[70, 25, 5],
+                k=1,
+            )[0]
+
+            frasco = {
+                "rect": pygame.Rect(
+                    x + random.randint(8, 70),
+                    y - 34,
+                    18,
+                    30,
+                ),
+                "tipo": tipo,
+            }
             frascos.append(frasco)
 
         # A Second Chance aparece como máximo una vez por partida.
@@ -89,6 +105,9 @@ def nuevo_estado_partida():
 
     return {
         "jugador": jugador,
+        "mirando_izquierda": False,
+        "animacion": "idle",
+        "animacion_inicio_ms": pygame.time.get_ticks(),
         "velocidad_y": 0.0,
         "en_plataforma": False,
         "plataformas": plataformas,
@@ -96,6 +115,11 @@ def nuevo_estado_partida():
         "proximo_enemigo_ms": (
             pygame.time.get_ticks()
             + random.randint(INTERVALO_ENEMIGO_MIN, INTERVALO_ENEMIGO_MAX)
+        ),
+        "escombros_caida": [],
+        "proximo_escombro_ms": (
+            pygame.time.get_ticks()
+            + random.randint(INTERVALO_ESCOMBRO_MIN, INTERVALO_ESCOMBRO_MAX)
         ),
         "frascos": frascos,
         "poderes": poderes,
@@ -111,6 +135,7 @@ def nuevo_estado_partida():
         "puede_teletransportarse": False,
         "tiempo_ya_usado": False,
         "teletransporte_ya_usado": False,
+        "pausa_inicio_ms": 0,
         "motivo_fin": "",
         "victoria": False,
     }

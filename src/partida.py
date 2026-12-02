@@ -18,9 +18,54 @@ from config import (
     VELOCIDAD_ENEMIGO_MAX,
     INTERVALO_ENEMIGO_MIN,
     INTERVALO_ENEMIGO_MAX,
+    ALTURA_POR_PISO,
+    PISOS_POR_NIVEL_DIFICULTAD,
+    REDUCCION_INTERVALO_POR_NIVEL,
+    INTERVALO_ENEMIGO_MIN_LIMITE,
+    INTERVALO_ENEMIGO_MAX_LIMITE,
+    AUMENTO_VELOCIDAD_POR_NIVEL,
+    VELOCIDAD_ENEMIGO_MIN_LIMITE,
+    VELOCIDAD_ENEMIGO_MAX_LIMITE,
+    INTERVALO_ESCOMBRO_MIN,
+    INTERVALO_ESCOMBRO_MAX,
+    VELOCIDAD_ESCOMBRO_MIN,
+    VELOCIDAD_ESCOMBRO_MAX,
 )
 
 
+def calcular_dificultad(estado):
+    """Calcula el nivel de dificultad según los pisos alcanzados."""
+    piso_actual = int(estado["altura_maxima"] / ALTURA_POR_PISO)
+    nivel_dificultad = piso_actual // PISOS_POR_NIVEL_DIFICULTAD
+
+    reduccion_intervalo = nivel_dificultad * REDUCCION_INTERVALO_POR_NIVEL
+    aumento_velocidad = nivel_dificultad * AUMENTO_VELOCIDAD_POR_NIVEL
+
+    intervalo_min = min(
+        INTERVALO_ENEMIGO_MIN,
+        max(
+            INTERVALO_ENEMIGO_MIN_LIMITE,
+            INTERVALO_ENEMIGO_MIN - reduccion_intervalo,
+        ),
+    )
+    intervalo_max = min(
+        INTERVALO_ENEMIGO_MAX,
+        max(
+            INTERVALO_ENEMIGO_MAX_LIMITE,
+            INTERVALO_ENEMIGO_MAX - reduccion_intervalo,
+        ),
+    )
+
+    velocidad_min = min(
+        VELOCIDAD_ENEMIGO_MIN_LIMITE,
+        VELOCIDAD_ENEMIGO_MIN + aumento_velocidad,
+    )
+    velocidad_max = min(
+        VELOCIDAD_ENEMIGO_MAX_LIMITE,
+        VELOCIDAD_ENEMIGO_MAX + aumento_velocidad,
+    )
+
+    return intervalo_min, intervalo_max, velocidad_min, velocidad_max
 def aplicar_danio(estado, ahora, motivo, sonidos=None):
     """Resta una vida si el personaje no está protegido ni invulnerable."""
     protegido = ahora < estado["escudo_hasta"]
@@ -85,12 +130,18 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if ahora < estado["salto_alto_hasta"]:
         velocidad_salto *= 1.35
 
-    # Movimiento lateral. La envoltura hace que el jugador reaparezca por el
-    # otro lado al salir del borde, como en el ejemplo de la profesora.
+    # Movimiento lateral.
+    moviendo = teclas[pygame.K_LEFT] or teclas[pygame.K_a] or teclas[pygame.K_RIGHT] or teclas[pygame.K_d]
+
     if teclas[pygame.K_LEFT] or teclas[pygame.K_a]:
         jugador.x -= VELOCIDAD_HORIZONTAL
+        estado["mirando_izquierda"] = True
+
     if teclas[pygame.K_RIGHT] or teclas[pygame.K_d]:
         jugador.x += VELOCIDAD_HORIZONTAL
+        estado["mirando_izquierda"] = False
+
+    # Hago que el jugador reaparezca por el lado contrario al salir de la pantalla.
     if jugador.right < 0:
         jugador.left = ANCHO
     elif jugador.left > ANCHO:
@@ -139,6 +190,7 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
     if ahora >= estado["tiempo_detenido_hasta"]:
         # El intervalo, la posición horizontal y la velocidad se sortean para
         # que las apariciones no ocurran siempre de la misma manera.
+        intervalo_min, intervalo_max, velocidad_min, velocidad_max = calcular_dificultad(estado)
         if ahora >= estado["proximo_enemigo_ms"]:
             tamano = random.randint(30, 38)
             enemigo = {
@@ -149,28 +201,65 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
                     tamano,
                 ),
                 "velocidad": random.randint(
-                    VELOCIDAD_ENEMIGO_MIN,
-                    VELOCIDAD_ENEMIGO_MAX,
-                ),
-            }
-            estado["enemigos_caida"].append(enemigo)
-            estado["proximo_enemigo_ms"] = ahora + random.randint(
-                INTERVALO_ENEMIGO_MIN,
-                INTERVALO_ENEMIGO_MAX,
-            )
 
         # Los enemigos caen atravesando la escena y se eliminan al salir por
         # debajo de la pantalla para que la lista no crezca indefinidamente.
+                    velocidad_min,
+                    velocidad_max,
+                ),
+                "animacion_inicio_ms": ahora,
+            }
+            estado["enemigos_caida"].append(enemigo)
+            estado["proximo_enemigo_ms"] = ahora + random.randint(
+                intervalo_min,
+                intervalo_max,
+            )
+
         for enemigo in estado["enemigos_caida"][:]:
             enemigo["rect"].y += enemigo["velocidad"]
             if enemigo["rect"].top - estado["camara_y"] > ALTO + 45:
                 estado["enemigos_caida"].remove(enemigo)
 
-    # Frascos y power-ups se retiran al tocarlos para evitar sumarlos repetidamente.
+        # Los escombros aparecen desde arriba y caen con una velocidad aleatoria.
+        if ahora >= estado["proximo_escombro_ms"]:
+            tamano = random.randint(28, 38)
+            escombro = {
+                "rect": pygame.Rect(
+                    random.randint(0, ANCHO - tamano),
+                    int(estado["camara_y"] - tamano),
+                    tamano,
+                    tamano,
+                ),
+                "velocidad": random.randint(
+                    VELOCIDAD_ESCOMBRO_MIN,
+                    VELOCIDAD_ESCOMBRO_MAX,
+                ),
+            }
+            estado["escombros_caida"].append(escombro)
+            estado["proximo_escombro_ms"] = ahora + random.randint(
+                INTERVALO_ESCOMBRO_MIN,
+                INTERVALO_ESCOMBRO_MAX,
+            )
+
+        # Elimino los escombros cuando salen de la pantalla para evitar que la lista crezca indefinidamente.
+        for escombro in estado["escombros_caida"][:]:
+            escombro["rect"].y += escombro["velocidad"]
+            if escombro["rect"].top - estado["camara_y"] > ALTO + 45:
+                estado["escombros_caida"].remove(escombro)
+
+    # Retiro cada frasco al tocarlo y sumo los puntos según su tipo.
+    puntos_frascos = {
+        "verde": 5,
+        "azul": 10,
+        "dorado": 25,
+    }
+
     for frasco in estado["frascos"][:]:
-        if jugador.colliderect(frasco):
+        rect = frasco["rect"]
+
+        if jugador.colliderect(rect):
             estado["frascos"].remove(frasco)
-            estado["puntaje"] += 10
+            estado["puntaje"] += puntos_frascos[frasco["tipo"]]
             reproducir_efecto(sonidos, "punto")
 
     for poder in estado["poderes"][:]:
@@ -191,16 +280,40 @@ def actualizar_partida(estado, teclas, teclas_presionadas, ahora, sonidos=None):
             estado["enemigos_caida"].remove(enemigo)
             break
 
-    # Condición de victoria provisional por altura alcanzada.
+    # Los escombros también descuentan una vida y respetan la invulnerabilidad.
+    for escombro in estado["escombros_caida"][:]:
+        if jugador.colliderect(escombro["rect"]):
+            aplicar_danio(
+                estado,
+                ahora,
+                "Un escombro cayó desde arriba y te alcanzó.",
+                sonidos,
+            )
+            estado["escombros_caida"].remove(escombro)
+            break
+
+    # Compruebo primero si el jugador alcanzó la meta del piso 100.
     if estado["altura_maxima"] >= ALTURA_META:
         estado["victoria"] = True
         estado["motivo_fin"] = "Llegaste a la cima del edificio."
 
-    # Si el jugador cae por debajo del área visible, pierde la partida.
-    if jugador.top - estado["camara_y"] > ALTO:
+    # Solo considero la caída como derrota si todavía no ganó.
+    elif jugador.top - estado["camara_y"] > ALTO:
         estado["victoria"] = False
         estado["motivo_fin"] = "Caíste fuera del edificio."
 
+    # Elijo la animación según el movimiento y el estado del jugador.
+    if not estado["en_plataforma"]:
+        nueva_animacion = "jump"
+    elif moviendo:
+        nueva_animacion = "run"
+    else:
+        nueva_animacion = "idle"
+
+    # Reinicio el tiempo solamente cuando cambia la animación.
+    if nueva_animacion != estado["animacion"]:
+        estado["animacion"] = nueva_animacion
+        estado["animacion_inicio_ms"] = ahora
 
 def activar_poderes(estado, evento, ahora):
     """Activa los poderes que requieren pulsar una tecla."""

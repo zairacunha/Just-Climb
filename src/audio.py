@@ -12,7 +12,8 @@ def cargar_sonidos():
     """Carga los audios disponibles; el juego sigue funcionando si faltan."""
     sonidos = {"musica": False, "game_over": None, "punto": None, "vida": None}
 
-    # Algunas computadoras o entornos de prueba no tienen dispositivo de audio. En ese caso se desactiva el sonido sin impedir que el juego abra.
+    # Algunas computadoras o entornos de prueba no tienen dispositivo de audio.
+    # En ese caso se desactiva el sonido sin impedir que el juego abra.
     try:
         if not pygame.mixer.get_init():
             pygame.mixer.init()

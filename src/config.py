@@ -5,7 +5,6 @@ from pathlib import Path
 # ============================================================================
 # CONFIGURACIÓN Y CONSTANTES DEL JUEGO
 # ============================================================================
-
 ANCHO = 800
 ALTO = 600
 FPS = 60
@@ -19,6 +18,19 @@ COLOR_PLATAFORMA = (100, 190, 145)
 COLOR_JUGADOR = (245, 190, 90)
 COLOR_FRASCO = (90, 205, 230)
 
+# Colores y velocidades del fondo con efecto parallax.
+COLOR_CIELO_SUPERIOR = (18, 24, 48)
+COLOR_CIELO_INFERIOR = (75, 55, 105)
+
+COLOR_NUBE_LEJANA = (65, 65, 105)
+COLOR_NUBE_CERCANA = (105, 85, 135)
+
+VELOCIDAD_NUBES_LEJANAS = 0.20
+VELOCIDAD_NUBES_CERCANAS = 0.45
+
+# Velocidades horizontales de las nubes en píxeles por segundo.
+VELOCIDAD_HORIZONTAL_LEJANA = 8
+VELOCIDAD_HORIZONTAL_CERCANA = 18
 # Física y movimiento. Estos números se ajustan probando el juego.
 GRAVEDAD = 0.55
 FUERZA_SALTO = -13.5
@@ -36,6 +48,24 @@ INTERVALO_ENEMIGO_MAX = 3200
 VELOCIDAD_ENEMIGO_MIN = 4
 VELOCIDAD_ENEMIGO_MAX = 6
 
+# La dificultad aumenta cada 10 pisos alcanzados.
+PISOS_POR_NIVEL_DIFICULTAD = 10
+
+# Reduzco los intervalos para que los enemigos aparezcan más seguido.
+REDUCCION_INTERVALO_POR_NIVEL = 100
+INTERVALO_ENEMIGO_MIN_LIMITE = 800
+INTERVALO_ENEMIGO_MAX_LIMITE = 1600
+
+# Aumento la velocidad de caída sin hacer que los enemigos sean imposibles de esquivar.
+AUMENTO_VELOCIDAD_POR_NIVEL = 1
+VELOCIDAD_ENEMIGO_MIN_LIMITE = 7
+VELOCIDAD_ENEMIGO_MAX_LIMITE = 9
+
+# Los escombros caen con menor frecuencia que los monstruos.
+INTERVALO_ESCOMBRO_MIN = 4500
+INTERVALO_ESCOMBRO_MAX = 6500
+VELOCIDAD_ESCOMBRO_MIN = 5
+VELOCIDAD_ESCOMBRO_MAX = 7
 # Tamaño de los objetos del juego.
 ANCHO_JUGADOR = 36
 ALTO_JUGADOR = 44
@@ -73,6 +103,12 @@ RUTA_BASE_DATOS = CARPETA_DATOS / "database" / "ranking.db"
 RUTA_SONIDOS = CARPETA_PROYECTO / "assets" / "sounds"
 RUTA_PANEL_HUD = CARPETA_PROYECTO / "assets" / "images" / "ui" / "hud_panel.png"
 RUTA_SPRITES = CARPETA_PROYECTO / "assets" / "images" / "kenney_1bit_sprites"
+RUTA_SPRITES_CYBORG = CARPETA_PROYECTO / "assets" / "images" / "foozle_cyborg"
+RUTA_SPRITES_SPRITEPILOT = CARPETA_PROYECTO / "assets" / "images" / "spritepilot_creatures"
+RUTA_SPRITES_MAGIC = CARPETA_PROYECTO / "assets" / "images" / "spritepilot_magic"
+RUTA_SPRITES_LIFE = CARPETA_PROYECTO / "assets" / "images" / "life_milestone"
+RUTA_SPRITES_POTIONS = CARPETA_PROYECTO / "assets" / "images" / "potions"
+RUTA_SPRITES_WINGBOOTS = CARPETA_PROYECTO / "assets" / "images" / "wingboots"
 RUTA_FUENTE = CARPETA_PROYECTO / "assets" / "fonts" / "Kenney Pixel.ttf"
 
 NOMBRES_AUDIO = {
