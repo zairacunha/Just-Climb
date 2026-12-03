@@ -218,9 +218,7 @@ Los efectos de sonido y la música se obtuvieron de [Freesound](https://freesoun
   - Se mantiene la atribución a BloodPixelHero y el enlace a la fuente original.
 - **Punto:** [pickup_item_pop_effect](https://freesound.org/people/LSpec/sounds/868506/) — LSpec. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
-## Estado del proyecto
-
-🔨 En desarrollo
+## Versión inicial completada
 
 ## Autor
 
