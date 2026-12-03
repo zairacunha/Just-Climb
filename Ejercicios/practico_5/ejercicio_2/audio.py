@@ -4,10 +4,9 @@ from pathlib import Path
 import pygame
 
 
-# Como audio.py está directamente dentro de "Ejercicio 2",
-# buscamos la carpeta sounds dentro de Ejercicio 2/assets.
+# Uso la raíz del repositorio para encontrar la carpeta compartida de sonidos.
 CARPETA_SONIDOS = (
-    Path(__file__).resolve().parent / "assets" / "sounds"
+    Path(__file__).resolve().parents[3] / "assets" / "sounds"
 )
 
 

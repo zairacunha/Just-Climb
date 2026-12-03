@@ -50,17 +50,30 @@ El ranking se guarda en `database\ranking.db`, junto al `.exe`.
 
 ## Controles
 
+### Durante la partida
+
 | Acción | Control |
 |---|---|
-| Moverse hacia la izquierda | Flecha izquierda |
-| Moverse hacia la derecha | Flecha derecha |
+| Moverse hacia la izquierda | A / Flecha izquierda |
+| Moverse hacia la derecha | D / Flecha derecha |
 | Saltar | Barra espaciadora |
+| Pausar o reanudar | P / ESC |
 | Usar Time Control | R |
 | Usar Get Me Out Of Here | T |
 | Pantalla completa | F11 |
-| Seleccionar una opción | Mouse o flechas del teclado |
-| Confirmar una opción | Mouse o Enter |
-| Volver a jugar / menú / salir (pantalla final) | R / M / ESC |
+
+### Menús y otras pantallas
+
+| Acción | Control |
+|---|---|
+| Seleccionar una opción | Mouse o flechas arriba/abajo o W/S |
+| Confirmar una opción | Mouse / Enter / Barra espaciadora |
+| Volver al menú desde Ayuda o Ranking | ESC / Enter / Barra espaciadora |
+| Escribir el nombre al ganar | Teclas de escritura |
+| Borrar un carácter del nombre | Backspace |
+| Confirmar el nombre | Enter |
+| Volver a jugar desde la pantalla de resultado | R |
+| Volver al menú desde la pantalla de resultado | M |
 
 > La ventana se puede agrandar o maximizar: el juego se escala sin deformarse.
 
@@ -117,8 +130,17 @@ todas sus vidas.
 
 ## Capturas de pantalla
 
-Las capturas de pantalla se agregarán cuando el juego tenga una primera versión
-jugable.
+### Menú principal
+
+![Menú principal de Just Climb](docs/screenshots/menu.png)
+
+### Gameplay
+
+![Partida en Just Climb](docs/screenshots/gameplay.png)
+
+### Ranking
+
+![Ranking de Just Climb](docs/screenshots/ranking.png)
 
 ## Cómo ejecutar
 
@@ -167,6 +189,34 @@ versión publicada.
 Para probarlo, copiá `JustClimb.exe` a una carpeta fuera del repositorio (por
 ejemplo, el Escritorio) y abrilo con doble clic. No lo pongas en
 `C:\Archivos de programa`, porque Windows no deja escribir el ranking ahí.
+
+## Créditos y licencias
+
+### Recursos gráficos
+
+- **Sci-Fi Labs Cyborg Platformer:** encargado a aimen23b y distribuido por [Foozle](https://www.foozle.io/). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **1-Bit Platformer Pack:** creado y distribuido por [Kenney](https://www.kenney.nl/). Se utilizan sprites del jugador, enemigo, plataforma y power-up. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Life Milestone Icons:** creado por Marcus Huang. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Pixel Art Potion Pack - Animated:** creado por karsiori. [Fuente original](https://karsiori.itch.io/pixel-art-potion-pack-animated). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **SpritePilot Creatures Pack:** creado por [SpritePilot](https://spritepilot.com/free-game-assets/). Se utiliza el sprite animado del murciélago. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **SpritePilot Magic & Projectiles Pack:** creado por [SpritePilot](https://spritepilot.com/free-game-assets/). Se utilizan los efectos de escudo y portal. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Fantasy UI Borders:** creado y distribuido por [Kenney](https://www.kenney.nl/). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Wingboots:** creado por Spring Spring / Julie Damsgaard. [Fuente original](https://opengameart.org/content/wingboots). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+### Tipografía
+
+- **Kenney Pixel:** creada y distribuida por [Kenney](https://www.kenney.nl/). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+
+### Audio
+
+Los efectos de sonido y la música se obtuvieron de [Freesound](https://freesound.org/).
+
+- **Choque:** [Retro video game sfx - Ouch](https://freesound.org/people/OwlStorm/sounds/404747/) — OwlStorm (Ashe Kirk). [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Game Over:** [Lose_C_04](https://freesound.org/people/cabled_mess/sounds/350988/) — cabled_mess. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
+- **Música:** [In game #2](https://freesound.org/people/BloodPixelHero/sounds/583869/) — BloodPixelHero. [Licencia CC BY 4.0](https://creativecommons.org/licenses/by/4.0/).
+  - El archivo original se comprimió con Audacity para reducir su tamaño de 25,7 MB a 1,79 MB.
+  - Se mantiene la atribución a BloodPixelHero y el enlace a la fuente original.
+- **Punto:** [pickup_item_pop_effect](https://freesound.org/people/LSpec/sounds/868506/) — LSpec. [Licencia CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/).
 
 ## Estado del proyecto
 
